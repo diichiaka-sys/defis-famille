@@ -1,6 +1,6 @@
 // Service worker : garde l'application disponible même avec une connexion faible.
 // Augmentez le numéro de version à chaque mise à jour des fichiers.
-const VERSION = "defis-v2";
+const VERSION = "defis-v3";
 const FICHIERS = [
   "./",
   "./index.html",

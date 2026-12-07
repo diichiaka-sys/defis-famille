@@ -140,3 +140,6 @@ details summary { cursor: pointer; color: var(--vert); font-weight: 600; margin:
 .etapes { padding-left: 20px; margin: 6px 0; font-size: 14px; }
 .etapes li { margin-bottom: 4px; }
 .zone-user button[title] { padding: 4px 6px; }
+
+/* L'attribut hidden doit primer sur display:flex */
+[hidden] { display: none !important; }

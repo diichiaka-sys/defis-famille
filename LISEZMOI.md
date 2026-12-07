@@ -109,7 +109,7 @@ Si vous refusez une demande, son profil est supprimé. Son compte de connexion r
 
 ## Mettre à jour l'application
 
-Remplacez les fichiers modifiés dans le dépôt GitHub. Dans `sw.js`, augmentez aussi le numéro de version (`defis-v2` devient `defis-v3`), sinon les téléphones garderont l'ancienne version en mémoire.
+Remplacez les fichiers modifiés dans le dépôt GitHub. Dans `sw.js`, augmentez aussi le numéro de version (`defis-v3` devient `defis-v4`), sinon les téléphones garderont l'ancienne version en mémoire.
 
 ## Limites de cette version
 
