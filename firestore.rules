@@ -1,0 +1,59 @@
+rules_version = '2';
+
+// Règles d'accès.
+// - Une seule adresse à renseigner : celle de l'administrateur (vous), en minuscules.
+// - Toute personne peut se créer un compte depuis l'application, mais elle ne voit
+//   rien tant que l'administrateur n'a pas approuvé sa demande dans l'application.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function connecte() {
+      return request.auth != null;
+    }
+
+    function estAdmin() {
+      return connecte() && request.auth.token.email == 'diichiaka@gmail.com';
+    }
+
+    function estApprouve() {
+      return estAdmin() || (connecte()
+        && exists(/databases/$(database)/documents/membres/$(request.auth.uid))
+        && get(/databases/$(database)/documents/membres/$(request.auth.uid)).data.approuve == true);
+    }
+
+    // Paramètres communs (canal de notification de l'administrateur)
+    match /config/{id} {
+      allow read: if connecte();
+      allow write: if estAdmin();
+    }
+
+    // Profils. Chacun crée le sien, non approuvé (sauf l'administrateur).
+    // Seul l'administrateur peut approuver ou supprimer un profil.
+    match /membres/{uid} {
+      allow read: if connecte() && (request.auth.uid == uid || estApprouve());
+      allow create: if connecte() && request.auth.uid == uid
+        && request.resource.data.approuve == estAdmin();
+      allow update: if estAdmin()
+        || (connecte() && request.auth.uid == uid
+            && request.resource.data.approuve == resource.data.approuve);
+      allow delete: if estAdmin();
+    }
+
+    // Défis : réservés aux membres approuvés.
+    // Seuls le lanceur et le destinataire modifient ; seul le lanceur supprime.
+    match /defis/{id} {
+      allow read: if estApprouve();
+      allow create: if estApprouve() && request.resource.data.creePar == request.auth.uid;
+      allow update: if estApprouve()
+        && (request.auth.uid == resource.data.creePar
+            || request.auth.uid == resource.data.pourQui);
+      allow delete: if estApprouve() && request.auth.uid == resource.data.creePar;
+    }
+
+    // Preuves (photo), chargées à la demande
+    match /preuves/{id} {
+      allow read, write: if estApprouve();
+    }
+  }
+}

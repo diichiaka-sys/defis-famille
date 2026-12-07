@@ -1,0 +1,142 @@
+:root {
+  --vert: #1f6f5c;
+  --vert-clair: #e3f1ec;
+  --fond: #f6f4ef;
+  --carte: #ffffff;
+  --texte: #1d1d1b;
+  --gris: #6b6b66;
+  --bord: #e2dfd6;
+  --orange: #d9822b;
+  --rouge: #c0392b;
+  --bleu: #2c6db5;
+  --or: #c9a227;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--fond);
+  color: var(--texte);
+  font-size: 16px;
+  padding-bottom: 76px;
+}
+
+.entete {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--vert); color: #fff;
+  padding: 12px 16px;
+}
+.titre-app { font-weight: 700; font-size: 18px; }
+.zone-user { font-size: 14px; display: flex; gap: 8px; align-items: center; }
+.zone-user button { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.5); border-radius: 6px; padding: 4px 8px; font-size: 13px; }
+
+main { padding: 14px; max-width: 640px; margin: 0 auto; }
+.chargement { text-align: center; color: var(--gris); margin-top: 40px; }
+
+h2 { font-size: 17px; margin: 22px 0 10px; color: var(--vert); }
+h2:first-child { margin-top: 4px; }
+.vide { color: var(--gris); font-size: 14px; margin: 4px 0 10px; }
+
+/* Cartes de défi */
+.carte {
+  background: var(--carte); border: 1px solid var(--bord); border-radius: 12px;
+  padding: 12px 14px; margin-bottom: 10px;
+}
+.carte-haut { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--gris); }
+.carte h3 { margin: 6px 0 4px; font-size: 16px; }
+.carte .desc { margin: 0 0 6px; font-size: 14px; white-space: pre-wrap; }
+.infos { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; color: var(--gris); }
+.infos b { color: var(--texte); font-weight: 600; }
+.note { font-size: 13px; background: var(--fond); border-radius: 8px; padding: 6px 8px; margin-top: 8px; white-space: pre-wrap; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+.statut { border-radius: 20px; padding: 2px 8px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.st-propose { background: #fff3e0; color: var(--orange); }
+.st-en_cours { background: #e8f0fb; color: var(--bleu); }
+.st-a_valider { background: #f3e8fb; color: #7b3fb0; }
+.st-reussi { background: var(--vert-clair); color: var(--vert); }
+.st-echoue, .st-refuse { background: #fbe9e7; color: var(--rouge); }
+.retard { color: var(--rouge); font-weight: 600; }
+
+/* Boutons */
+button, .bouton {
+  font: inherit; font-size: 14px; border-radius: 8px; padding: 9px 14px;
+  border: 1px solid var(--bord); background: #fff; color: var(--texte); cursor: pointer;
+}
+.b-principal { background: var(--vert); color: #fff; border-color: var(--vert); }
+.b-danger { color: var(--rouge); border-color: #e9b8b2; }
+.b-large { width: 100%; padding: 12px; font-size: 16px; }
+button:disabled { opacity: .5; }
+
+/* Formulaires */
+form label, dialog label { display: block; font-size: 14px; font-weight: 600; margin: 12px 0 4px; }
+input, select, textarea {
+  width: 100%; font: inherit; padding: 10px; border-radius: 8px;
+  border: 1px solid var(--bord); background: #fff;
+}
+textarea { min-height: 80px; resize: vertical; }
+.ligne { display: flex; gap: 10px; }
+.ligne > div { flex: 1; }
+.aide { font-size: 13px; color: var(--gris); margin-top: 4px; }
+
+.connexion { max-width: 380px; margin: 30px auto; }
+.connexion .lien { background: none; border: none; color: var(--vert); text-decoration: underline; padding: 8px 0; }
+
+/* Scores */
+.score {
+  background: var(--carte); border: 1px solid var(--bord); border-radius: 12px;
+  padding: 14px; margin-bottom: 10px;
+}
+.score-tete { display: flex; justify-content: space-between; align-items: baseline; }
+.score-nom { font-weight: 700; font-size: 17px; }
+.score-points { font-size: 26px; font-weight: 700; color: var(--vert); }
+.score-points small { font-size: 13px; color: var(--gris); font-weight: 400; }
+.barre { height: 8px; background: var(--fond); border-radius: 4px; margin: 8px 0; overflow: hidden; }
+.barre > div { height: 100%; background: var(--or); }
+.cats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.cats span { font-size: 12px; background: var(--fond); border-radius: 12px; padding: 3px 8px; }
+.filtre { display: flex; gap: 6px; margin-bottom: 12px; }
+.filtre button.actif { background: var(--vert); color: #fff; border-color: var(--vert); }
+
+/* Navigation basse */
+.navigation {
+  position: fixed; bottom: 0; left: 0; right: 0; z-index: 5;
+  display: flex; background: #fff; border-top: 1px solid var(--bord);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.navigation button {
+  flex: 1; border: none; border-radius: 0; background: none; padding: 8px 2px;
+  display: flex; flex-direction: column; align-items: center; font-size: 12px; color: var(--gris); position: relative;
+}
+.navigation button span { font-size: 20px; }
+.navigation button.actif { color: var(--vert); font-weight: 700; }
+.pastille {
+  position: absolute; top: 4px; left: 55%;
+  background: var(--rouge); color: #fff; border-radius: 10px; font-size: 11px; padding: 1px 6px;
+}
+
+/* Fenêtre modale */
+dialog { border: none; border-radius: 14px; padding: 16px; width: min(92vw, 480px); max-height: 88vh; }
+dialog::backdrop { background: rgba(0,0,0,.45); }
+dialog h3 { margin-top: 0; }
+dialog img { width: 100%; border-radius: 8px; margin-top: 8px; }
+.apercu { max-height: 220px; object-fit: contain; }
+
+details summary { cursor: pointer; color: var(--vert); font-weight: 600; margin: 18px 0 10px; }
+
+.message {
+  position: fixed; left: 50%; bottom: 86px; transform: translateX(-50%);
+  background: #333; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 14px; z-index: 10;
+  max-width: 90vw;
+}
+
+.canal {
+  font-family: ui-monospace, monospace; font-size: 14px; background: var(--fond);
+  border: 1px dashed var(--bord); border-radius: 8px; padding: 10px; margin-top: 8px; word-break: break-all; user-select: all;
+}
+.etapes { padding-left: 20px; margin: 6px 0; font-size: 14px; }
+.etapes li { margin-bottom: 4px; }
+.zone-user button[title] { padding: 4px 6px; }

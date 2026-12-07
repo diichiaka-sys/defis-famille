@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f6f5c">
+  <title>Défis en famille</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="entete">
+    <div class="titre-app">🏆 Défis en famille</div>
+    <div id="zone-user" class="zone-user"></div>
+  </header>
+
+  <main id="contenu">
+    <p class="chargement">Chargement…</p>
+  </main>
+
+  <nav id="navigation" class="navigation" hidden>
+    <button data-onglet="defis" class="actif"><span>🎯</span>Défis<b class="pastille" id="pastille-defis" hidden></b></button>
+    <button data-onglet="nouveau"><span>➕</span>Nouveau</button>
+    <button data-onglet="scores"><span>📊</span>Scores</button>
+    <button data-onglet="recompenses"><span>🎁</span>Récompenses<b class="pastille" id="pastille-recomp" hidden></b></button>
+  </nav>
+
+  <dialog id="fenetre"></dialog>
+  <div id="message" class="message" hidden></div>
+
+  <script type="module" src="app.js"></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("sw.js"));
+    }
+  </script>
+</body>
+</html>
