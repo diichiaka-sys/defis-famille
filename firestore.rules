@@ -30,14 +30,22 @@ service cloud.firestore {
 
     // Profils. Chacun crée le sien, non approuvé (sauf l'administrateur).
     // Seul l'administrateur peut approuver ou supprimer un profil.
+    // Un membre approuvé peut créer et gérer des profils d'enfants (gere = true, parent = lui).
     match /membres/{uid} {
       allow read: if connecte() && (request.auth.uid == uid || estApprouve());
-      allow create: if connecte() && request.auth.uid == uid
-        && request.resource.data.approuve == estAdmin();
+      allow create: if connecte() && (
+        (request.auth.uid == uid && request.resource.data.approuve == estAdmin())
+        || (estApprouve() && uid != request.auth.uid
+            && request.resource.data.gere == true
+            && request.resource.data.parent == request.auth.uid));
       allow update: if estAdmin()
         || (connecte() && request.auth.uid == uid
-            && request.resource.data.approuve == resource.data.approuve);
-      allow delete: if estAdmin();
+            && request.resource.data.approuve == resource.data.approuve)
+        || (estApprouve() && resource.data.gere == true
+            && resource.data.parent == request.auth.uid
+            && request.resource.data.parent == request.auth.uid);
+      allow delete: if estAdmin()
+        || (estApprouve() && resource.data.gere == true && resource.data.parent == request.auth.uid);
     }
 
     // Défis : réservés aux membres approuvés.
@@ -47,7 +55,8 @@ service cloud.firestore {
       allow create: if estApprouve() && request.resource.data.creePar == request.auth.uid;
       allow update: if estApprouve()
         && (request.auth.uid == resource.data.creePar
-            || request.auth.uid == resource.data.pourQui);
+            || request.auth.uid == resource.data.pourQui
+            || get(/databases/$(database)/documents/membres/$(resource.data.pourQui)).data.get('parent', '') == request.auth.uid);
       allow delete: if estApprouve() && request.auth.uid == resource.data.creePar;
     }
 
@@ -75,6 +84,19 @@ service cloud.firestore {
 
     // Photos et morceaux de vidéo des souvenirs
     match /medias/{id} {
+      allow read, write: if estApprouve();
+    }
+
+    // Réactions et commentaires : chacun écrit et supprime les siens
+    match /messages/{id} {
+      allow read: if estApprouve();
+      allow create: if estApprouve() && request.resource.data.par == request.auth.uid;
+      allow delete: if estApprouve()
+        && (resource.data.par == request.auth.uid || estAdmin());
+    }
+
+    // Dates de famille
+    match /dates/{id} {
       allow read, write: if estApprouve();
     }
   }

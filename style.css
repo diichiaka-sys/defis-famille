@@ -261,3 +261,78 @@ details summary { cursor: pointer; color: var(--terre-fonce); font-weight: 800; 
 
 /* L'attribut hidden doit primer sur display:flex */
 [hidden] { display: none !important; }
+
+/* ---------- Suivi jour par jour ---------- */
+.suivi { margin-top: 10px; background: var(--fond); border-radius: 14px; padding: 10px 12px; }
+.suivi-tete { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; }
+.suivi-tete small { color: var(--gris); }
+.suivi .barre { margin: 8px 0; }
+.pastilles-jours { display: flex; flex-wrap: wrap; gap: 5px; }
+.jour {
+  width: 30px; height: 30px; padding: 0; border-radius: 50%; font-size: 11px; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center; box-shadow: none; cursor: default;
+}
+.jour.fait { background: var(--vert); color: #fff; border-color: var(--vert); cursor: pointer; }
+.jour.manque { background: var(--terre-clair); color: var(--rouge); border-color: #f2c6bc; }
+.jour.aujourdhui { border: 2px solid var(--terre); color: var(--terre); background: #fff; }
+.jour.futur { background: #fff; color: #c5b9ad; }
+.duel { margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: #f3e8fb; }
+.duel small { font-weight: 800; color: #7b3fb0; display: block; margin-bottom: 4px; }
+
+/* ---------- Encouragements ---------- */
+.social { margin-top: 10px; border-top: 1px dashed var(--bord); padding-top: 8px; }
+.reactions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.reaction, .lien-fil {
+  padding: 4px 10px; font-size: 15px; box-shadow: none; background: var(--fond); border-color: transparent;
+}
+.reaction small { font-size: 12px; margin-left: 3px; color: var(--gris); }
+.reaction.actif { background: var(--ocre-clair); border-color: #f0d199; }
+.lien-fil { margin-left: auto; font-size: 13px; }
+.fil { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 8px; }
+.commentaire { display: flex; gap: 8px; align-items: flex-start; }
+.bulle { background: var(--fond); border-radius: 4px 14px 14px 14px; padding: 6px 10px; font-size: 14px; flex: 1; white-space: pre-wrap; }
+.bulle-tete { display: flex; gap: 8px; align-items: baseline; }
+.bulle-tete small { color: var(--gris); font-size: 11px; }
+.saisie-commentaire { display: flex; gap: 6px; }
+.champ-commentaire { border-radius: 999px; padding: 9px 14px; font-size: 14px; }
+.b-envoyer { padding: 0 14px; background: var(--terre); color: #fff; border-color: var(--terre); }
+.suppr-com {
+  width: 26px; height: 26px; padding: 0; border-radius: 50%; font-size: 15px; line-height: 1;
+  color: var(--gris); box-shadow: none; flex: 0 0 auto;
+}
+
+/* ---------- Modèles ---------- */
+.bloc-modeles { padding: 10px 12px; }
+.bloc-modeles summary { margin: 2px 0 8px; }
+.bloc-modeles .filtre { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
+.bloc-modeles .filtre button { white-space: nowrap; font-size: 13px; padding: 6px 12px; }
+.modeles { display: flex; flex-direction: column; gap: 6px; }
+.modele { text-align: left; border-radius: 12px; padding: 9px 12px; box-shadow: none; display: flex; flex-direction: column; gap: 2px; }
+.modele small { color: var(--gris); font-weight: 600; }
+label.ligne-case { display: flex; align-items: center; gap: 8px; font-weight: 700; margin: 14px 0 4px; cursor: pointer; }
+input.case { width: 20px; height: 20px; flex: 0 0 auto; accent-color: var(--terre); }
+
+/* ---------- Dates ---------- */
+button.petit { padding: 5px 12px; font-size: 13px; }
+.liste-dates { padding: 8px 12px; }
+.ligne-date { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--bord); }
+.ligne-date:last-child { border-bottom: none; }
+.date-icone { font-size: 20px; }
+.date-titre { flex: 1; font-weight: 700; }
+.date-titre small { font-weight: 400; color: var(--gris); }
+.date-quand { font-size: 13px; color: var(--gris); font-weight: 700; }
+.ligne-date.jour-j .date-quand { color: var(--terre); }
+.il-y-a { background: var(--vert-clair); border-color: #c9e3dc; }
+.il-y-a > small { font-weight: 800; color: var(--vert); }
+.ancien { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; margin-top: 8px; box-shadow: none; border-radius: 12px; }
+.ancien img { width: 48px; height: 48px; object-fit: cover; border-radius: 10px; margin: 0; }
+.ancien small { display: block; color: var(--gris); font-weight: 600; }
+h4 { margin: 18px 0 0; }
+
+/* ---------- Progression ---------- */
+.progression { margin-top: 10px; border-top: 1px dashed var(--bord); padding-top: 8px; }
+.badges-liste { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.badge { width: 34px; height: 34px; border-radius: 50%; background: var(--fond); display: inline-flex; align-items: center; justify-content: center; font-size: 18px; filter: grayscale(1); opacity: .35; }
+.badge.obtenu { filter: none; opacity: 1; background: var(--ocre-clair); box-shadow: 0 0 0 2px #f0d199; }
+
+.lien-photo { margin: 0 !important; cursor: pointer; font-size: 18px; }

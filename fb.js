@@ -85,3 +85,17 @@ export const getMedia = async (id) => {
   return s.exists() ? s.data() : null;
 };
 export const supprimerMedia = (id) => deleteDoc(doc(db, "medias", id));
+
+// ---------- Accès générique ----------
+export const nouvelId = (col) => doc(collection(db, col)).id;
+export const ecouterCollection = (col, cb, err) =>
+  onSnapshot(collection(db, col), (s) => cb(enListe(s)), err);
+export const ajouterDoc = (col, data) => addDoc(collection(db, col), data);
+export const setDocument = (col, id, data, fusion = false) =>
+  setDoc(doc(db, col, id), data, fusion ? { merge: true } : {});
+export const majDoc = (col, id, data) => updateDoc(doc(db, col, id), data);
+export const supprimerDoc = (col, id) => deleteDoc(doc(db, col, id));
+export const getDocument = async (col, id) => {
+  const s = await getDoc(doc(db, col, id));
+  return s.exists() ? { id: s.id, ...s.data() } : null;
+};

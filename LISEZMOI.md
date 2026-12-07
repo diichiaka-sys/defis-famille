@@ -8,7 +8,7 @@ Durée : 30 à 45 minutes. Il faut un ordinateur avec Chrome pour les étapes 1 
 
 | Fichier | Rôle |
 |---|---|
-| index.html, style.css, app.js, util.js, souvenirs.js | L'application |
+| index.html, style.css, app.js, util.js, souvenirs.js, social.js, dates.js, badges.js, rappels.js, modeles.js, sauvegarde.js | L'application |
 | fb.js | Connexion à Firebase (ne pas modifier) |
 | firebase-config.js | **À remplir** à l'étape 3 (configuration + votre adresse) |
 | firestore.rules | Règles d'accès à copier dans Firebase à l'étape 2 |
@@ -108,6 +108,17 @@ Seuls les défis validés rapportent des points. L'onglet Scores affiche le clas
 - **Souvenirs** : onglet 📸. Un souvenir contient un titre, une date, un récit, jusqu'à 6 photos et un clip vidéo. Les clips de plus de 30 secondes sont coupés, et les vidéos lourdes sont réduites. La réduction se fait en temps réel : un clip de 30 secondes demande environ 30 secondes de préparation. Une connexion internet est nécessaire pour publier.
 - **Défi réussi** : le bouton « 📸 Garder en souvenir » en fait un souvenir, avec la photo de preuve.
 - **Capacité** : la base gratuite contient 1 Go. Une photo pèse environ 0,2 Mo et un clip de 30 secondes entre 1,5 et 6 Mo.
+
+## Autres fonctions
+
+- **Suivi jour par jour** : à la création (case « Suivi jour par jour » et premier jour), ou plus tard avec le bouton « 📅 Suivi jour par jour » (pour le lanceur). La personne défiée coche chaque journée, avec une photo ou une note si elle le souhaite. Elle peut aussi rattraper la veille. Le lanceur reçoit une notification à chaque journée cochée.
+- **Rappels** : à 20 h, pour chaque journée pas encore cochée, et la veille de l'échéance à 9 h. Pour les dates de famille, la veille à 18 h et le jour même à 8 h. Ils sont programmés à l'ouverture de l'application, au plus 3 jours à l'avance (limite de ntfy) : il faut donc ouvrir l'application au moins tous les 2 ou 3 jours.
+- **Défi à deux** : cochez « Défi à deux » à la création. Quand l'autre accepte, le même défi est créé pour vous, et la carte affiche le face-à-face.
+- **Encouragements** : des réactions (👏 💪 ❤️ 🎉 😂) et des commentaires sous les défis et les souvenirs.
+- **Niveaux, séries et badges** : dans l'onglet Scores.
+- **Dates de famille** : rubrique « À venir » sur l'accueil, bouton « Gérer ». La rubrique « Il y a un an » rappelle les souvenirs de la même période.
+- **Enfants** : dans Mon profil, rubrique « Enfants ». Ces profils n'ont pas d'adresse e-mail : le parent accepte et coche leurs défis, et reçoit leurs notifications.
+- **Sauvegarde** : dans Mon profil, « Télécharger la sauvegarde ». Le fichier ZIP contient tous les souvenirs (photos, vidéos, récits) et l'historique au format JSON.
 
 ## Ajouter un membre de la famille
 

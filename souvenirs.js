@@ -4,6 +4,7 @@ import {
   el, toast, ecrire, vider, aujourdhui, dateLongue, moisAnnee, compresserImage, preparerVideo,
   blobEnBase64, base64EnBlob, avatar, confettis, VIDEO_MAX_S
 } from "./util.js";
+import { blocSocial } from "./social.js";
 
 const MAX_PHOTOS = 6;
 const TAILLE_MORCEAU = 900000; // caractères base64 par document (limite Firestore : 1 Mo)
@@ -79,7 +80,7 @@ async function chargerMedia(id) {
   return m;
 }
 
-function ouvrirSouvenir(s) {
+export function ouvrirSouvenir(s) {
   const moi = ctx.etat.user.uid;
   const auteur = ctx.membre(s.creePar);
   const galerie = el("div", { class: "carrousel" });
@@ -116,7 +117,8 @@ function ouvrirSouvenir(s) {
       }, "Supprimer") : null,
       el("button", { onclick: fermer }, "Fermer")
     ),
-    noms ? el("p", { class: "aide" }, `Aimé par ${noms}`) : null
+    noms ? el("p", { class: "aide" }, `Aimé par ${noms}`) : null,
+    blocSocial(`souvenir:${s.id}`, s.creePar !== moi ? [s.creePar] : [], s.titre, { ouvert: true })
   );
   ctx.fenetre.showModal();
 
