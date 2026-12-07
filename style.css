@@ -336,3 +336,85 @@ h4 { margin: 18px 0 0; }
 .badge.obtenu { filter: none; opacity: 1; background: var(--ocre-clair); box-shadow: 0 0 0 2px #f0d199; }
 
 .lien-photo { margin: 0 !important; cursor: pointer; font-size: 18px; }
+
+/* ---------- Causerie ---------- */
+.navigation button { font-size: 10.5px; }
+.liste-conv { padding: 4px 6px; }
+.ligne-conv {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 8px;
+  border: none; border-radius: 14px; background: none; box-shadow: none; font-weight: 400;
+}
+.ligne-conv + .ligne-conv { border-top: 1px solid var(--bord); border-radius: 0; }
+.ligne-conv-texte { flex: 1; min-width: 0; }
+.ligne-conv-haut, .ligne-conv-bas { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ligne-conv-haut small { color: var(--gris); font-size: 12px; }
+.ligne-conv-bas span { color: var(--gris); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ligne-conv.non-lu strong, .ligne-conv.non-lu .ligne-conv-bas span { color: var(--texte); font-weight: 800; }
+.point-non-lu { width: 10px; height: 10px; border-radius: 50%; background: var(--terre); flex: 0 0 auto; }
+.avatar-famille { background: var(--ocre-clair); }
+
+body.mode-conv { padding-bottom: 0; }
+body.mode-conv .navigation { display: none; }
+body.mode-conv main { padding: 0; max-width: none; }
+.conv {
+  position: fixed; left: 0; right: 0; bottom: 0; top: 56px; z-index: 4;
+  display: flex; flex-direction: column; background: #f3ebe0;
+  max-width: 680px; margin: 0 auto;
+}
+.conv-tete { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: #fff; border-bottom: 1px solid var(--bord); }
+.conv-titre { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.conv-titre small { color: var(--gris); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conv-titre small.ecrit { color: var(--vert); font-weight: 700; }
+.b-icone { border: none; background: none; box-shadow: none; font-size: 20px; padding: 4px 8px; }
+.conv-fil { flex: 1; overflow-y: auto; padding: 10px 10px 6px; -webkit-overflow-scrolling: touch; }
+.plus-anciens { display: block; margin: 0 auto 8px; }
+.separateur-jour { text-align: center; margin: 12px 0 8px; }
+.separateur-jour span { background: rgba(255,255,255,.85); color: var(--gris); font-size: 12px; font-weight: 700; padding: 3px 12px; border-radius: 999px; }
+.msg { display: flex; gap: 6px; align-items: flex-end; margin: 3px 0; }
+.msg.moi { justify-content: flex-end; }
+.msg-colonne { display: flex; flex-direction: column; max-width: 78%; }
+.msg.moi .msg-colonne { align-items: flex-end; }
+.bulle-msg {
+  background: #fff; border-radius: 4px 16px 16px 16px; padding: 7px 10px 5px; box-shadow: 0 1px 2px rgba(0,0,0,.08);
+  font-size: 15px; line-height: 1.35; word-wrap: break-word; overflow-wrap: anywhere;
+}
+.msg.moi .bulle-msg { background: #fde2d6; border-radius: 16px 4px 16px 16px; }
+.msg-auteur { font-size: 12px; font-weight: 800; color: var(--terre); margin-bottom: 2px; }
+.msg-texte { white-space: pre-wrap; }
+.msg-heure { font-size: 10.5px; color: var(--gris); text-align: right; margin-top: 2px; }
+.msg-photo { display: block; max-width: 100%; max-height: 300px; border-radius: 10px; margin: 2px 0 4px; cursor: zoom-in; }
+.msg-audio { display: flex; flex-direction: column; gap: 2px; }
+.msg-audio audio { width: 230px; max-width: 100%; height: 38px; }
+.msg-audio small { color: var(--gris); font-size: 11px; }
+.msg-citation { border-left: 3px solid var(--terre); background: rgba(0,0,0,.04); border-radius: 6px; padding: 4px 8px; margin-bottom: 4px; font-size: 13px; display: flex; flex-direction: column; }
+.msg-citation span { color: var(--gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.msg-reacs { display: flex; gap: 2px; margin-top: -4px; background: #fff; border-radius: 999px; padding: 1px 6px; font-size: 13px; box-shadow: 0 1px 3px rgba(0,0,0,.12); align-self: flex-start; }
+.msg.moi .msg-reacs { align-self: flex-end; }
+.msg-reacs small { font-size: 11px; color: var(--gris); }
+.supprime { color: var(--gris); }
+.vu { text-align: right; font-size: 11px; color: var(--gris); margin: 2px 4px 6px; }
+.conv-vide { margin-top: 30px; }
+.msg-menu { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 8px; align-items: flex-start; }
+.msg-menu.moi { align-items: flex-end; }
+.msg-menu-reacs { display: flex; gap: 2px; background: #fff; border-radius: 999px; padding: 4px 6px; box-shadow: var(--ombre); }
+.msg-menu-reacs button { border: none; background: none; box-shadow: none; font-size: 22px; padding: 2px 6px; }
+.msg-menu-reacs button.actif { background: var(--ocre-clair); }
+.msg-menu-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.msg-menu-actions button { font-size: 13px; padding: 6px 12px; }
+.conv-reponse { display: flex; align-items: center; gap: 8px; background: #fff; border-top: 1px solid var(--bord); padding: 6px 12px; font-size: 13px; }
+.conv-reponse > div { flex: 1; min-width: 0; display: flex; flex-direction: column; border-left: 3px solid var(--terre); padding-left: 8px; }
+.conv-reponse span { color: var(--gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conv-saisie { display: flex; align-items: flex-end; gap: 8px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--bord); }
+.conv-saisie textarea { flex: 1; min-height: 42px; max-height: 120px; resize: none; border-radius: 22px; padding: 10px 14px; font-size: 15px; }
+.b-rond {
+  width: 44px; height: 44px; flex: 0 0 auto; border-radius: 50%; padding: 0; font-size: 18px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--terre); color: #fff; border-color: var(--terre); margin: 0 !important; cursor: pointer;
+}
+label.b-rond { font-weight: 400; }
+.b-rond.b-clair { background: var(--fond); color: var(--texte); border-color: var(--bord); }
+.enregistrement { align-items: center; }
+.rec { flex: 1; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.rec small { color: var(--gris); font-weight: 400; }
+.rec-point { width: 10px; height: 10px; border-radius: 50%; background: var(--rouge); animation: clignote 1s infinite; }
+@keyframes clignote { 50% { opacity: .2; } }

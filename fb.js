@@ -7,7 +7,7 @@ import {
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
   collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot,
-  arrayUnion, arrayRemove
+  arrayUnion, arrayRemove, query, where, orderBy, limit, deleteField
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
@@ -99,3 +99,17 @@ export const getDocument = async (col, id) => {
   const s = await getDoc(doc(db, col, id));
   return s.exists() ? { id: s.id, ...s.data() } : null;
 };
+
+// ---------- Causerie ----------
+export const champSupprime = () => deleteField();
+export const ecouterConv = (cid, cb, err) =>
+  onSnapshot(doc(db, "conversations", cid), (s) => cb(s.exists() ? { id: s.id, ...s.data() } : null), err);
+export const ecouterConvsPrivees = (uid, cb, err) =>
+  onSnapshot(query(collection(db, "conversations"), where("membres", "array-contains", uid)), (s) => cb(enListe(s)), err);
+export const majConv = (cid, data) => setDoc(doc(db, "conversations", cid), data, { merge: true });
+export const ecouterMessages = (cid, n, cb, err) =>
+  onSnapshot(query(collection(db, "conversations", cid, "messages"), orderBy("le", "desc"), limit(n)),
+    (s) => cb(enListe(s).reverse()), err);
+export const envoyerMessage = (cid, data) => addDoc(collection(db, "conversations", cid, "messages"), data);
+export const majMessage = (cid, mid, data) => updateDoc(doc(db, "conversations", cid, "messages", mid), data);
+export const supprimerMessage = (cid, mid) => deleteDoc(doc(db, "conversations", cid, "messages", mid));

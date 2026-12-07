@@ -8,7 +8,7 @@ Durée : 30 à 45 minutes. Il faut un ordinateur avec Chrome pour les étapes 1 
 
 | Fichier | Rôle |
 |---|---|
-| index.html, style.css, app.js, util.js, souvenirs.js, social.js, dates.js, badges.js, rappels.js, modeles.js, sauvegarde.js | L'application |
+| index.html, style.css, app.js, util.js, souvenirs.js, social.js, dates.js, badges.js, rappels.js, modeles.js, sauvegarde.js, causerie.js | L'application |
 | fb.js | Connexion à Firebase (ne pas modifier) |
 | firebase-config.js | **À remplir** à l'étape 3 (configuration + votre adresse) |
 | firestore.rules | Règles d'accès à copier dans Firebase à l'étape 2 |
@@ -119,6 +119,14 @@ Seuls les défis validés rapportent des points. L'onglet Scores affiche le clas
 - **Dates de famille** : rubrique « À venir » sur l'accueil, bouton « Gérer ». La rubrique « Il y a un an » rappelle les souvenirs de la même période.
 - **Enfants** : dans Mon profil, rubrique « Enfants ». Ces profils n'ont pas d'adresse e-mail : le parent accepte et coche leurs défis, et reçoit leurs notifications.
 - **Sauvegarde** : dans Mon profil, « Télécharger la sauvegarde ». Le fichier ZIP contient tous les souvenirs (photos, vidéos, récits) et l'historique au format JSON.
+
+## Causerie
+
+- **Onglet 💬** : un fil « Famille » pour tous, et une conversation privée avec chaque membre. Une conversation privée n'est lisible que par ses deux participants : ce sont les règles Firestore qui l'imposent.
+- **Contenu** : textes, photos, messages vocaux d'une minute au plus (micro à autoriser dans Chrome), réponses à un message précis, réactions (touchez un message), suppression de ses propres messages.
+- **Suivi** : « Vu », « … écrit », pastille des conversations non lues.
+- **Notifications** : une par message. La cloche 🔔 en haut d'une conversation les coupe pour cette conversation uniquement.
+- **Limites** : l'application charge les 200 derniers messages, et le bouton « Messages plus anciens » donne la suite. La sauvegarde ZIP ne contient pas les conversations.
 
 ## Ajouter un membre de la famille
 

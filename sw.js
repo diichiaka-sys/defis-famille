@@ -1,6 +1,6 @@
 // Service worker : garde l'application disponible même avec une connexion faible.
 // Augmentez le numéro de version à chaque mise à jour des fichiers.
-const VERSION = "defis-v5";
+const VERSION = "defis-v6";
 const FICHIERS = [
   "./",
   "./index.html",
@@ -15,6 +15,7 @@ const FICHIERS = [
   "./social.js",
   "./dates.js",
   "./sauvegarde.js",
+  "./causerie.js",
   "./firebase-config.js",
   "./manifest.webmanifest",
   "./icon-192.png",

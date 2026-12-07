@@ -8,6 +8,7 @@ import { statistiques, niveau, BADGES, badgesObtenus } from "./badges.js";
 import { initSocial, blocSocial, rafraichirBlocs } from "./social.js";
 import { initDates, blocDates, aVenir } from "./dates.js";
 import { sauvegarder } from "./sauvegarde.js";
+import { initCauserie, demarrerCauserie, vueCauserie, causerieOuverte, ouvrirConv, fermerConv, nbNonLus } from "./causerie.js";
 
 // ---------- Référentiels ----------
 const CATEGORIES = {
@@ -87,9 +88,9 @@ function envoyerNotif(n) {
   });
 }
 // Hors connexion, la notification est gardée et envoyée au retour du réseau.
-function notifierCanal(canal, titre, message, tags = []) {
+function notifierCanal(canal, titre, message, tags = [], click = "") {
   if (!canal) return;
-  const n = { topic: canal, title: titre, message, tags, click: urlApp(), icon: urlApp() + "icon-192.png" };
+  const n = { topic: canal, title: titre, message, tags, click: click || urlApp(), icon: urlApp() + "icon-192.png" };
   envoyerNotif(n).catch(() => {
     try {
       const f = JSON.parse(localStorage.getItem(FILE_NOTIF) || "[]");
@@ -136,6 +137,19 @@ initSouvenirs({
   apresSouvenirDefi: (defiId, id) => ecrire(fb.majDefi(defiId, { souvenirId: id }))
 });
 initSocial({ etat, membre, notifier });
+// Notification de la causerie : respecte la sourdine choisie par le destinataire
+function notifierCanalPour(uid, titre, message, tags, click, cid) {
+  if (!uid || uid === etat.user.uid) return;
+  const m = membre(uid);
+  if (!m || m.gere || (m.sourdine || {})[cid]) return;
+  notifierCanal(m.sujetNotif, titre, message, tags, click);
+}
+initCauserie({ etat, membre, notifierCanalPour, urlApp, rendre: () => rendre(), majPastilles: () => majPastilles(), fenetre: $fenetre });
+function ouvrirDepuisLien() {
+  const m = location.hash.match(/^#conv=([\w-]+)$/);
+  if (m && etat.user && etat.moi && etat.moi.approuve !== false) setTimeout(() => ouvrirConv(m[1]), 600);
+}
+window.addEventListener("hashchange", ouvrirDepuisLien);
 initDates({ etat, fenetre: $fenetre, notifierAutres, ouvrirSouvenir });
 
 // ---------- Démarrage ----------
@@ -148,6 +162,7 @@ if (!fb.configureOk) {
   );
 } else {
   fb.ecouterAuth(async (u) => {
+    if (causerieOuverte()) fermerConv(true);
     etat.desabonner.forEach((f) => f());
     etat.desabonner = [];
     etat.user = u;
@@ -270,8 +285,10 @@ function demarrerEcoute() {
       etat.dates = liste;
       if (etat.onglet === "defis") rendre();
       planifier();
-    }, (e) => console.error(e))
+    }, (e) => console.error(e)),
+    ...demarrerCauserie()
   );
+  ouvrirDepuisLien();
 }
 
 // ---------- Rappels programmés et badges ----------
@@ -551,7 +568,13 @@ function rendre() {
   if (!etat.user || !etat.moi) return;
   $nav.querySelectorAll("button").forEach((b) => b.classList.toggle("actif", b.dataset.onglet === etat.onglet));
   majPastilles();
-  const vues = { defis: vueDefis, nouveau: vueNouveau, souvenirs: vueSouvenirs, scores: vueScores, recompenses: vueRecompenses };
+  const vues = { defis: vueDefis, nouveau: vueNouveau, souvenirs: vueSouvenirs, causerie: vueCauserie, scores: vueScores, recompenses: vueRecompenses };
+  // Conversation ouverte : elle se met à jour elle-même
+  if (etat.onglet === "causerie" && causerieOuverte()) {
+    const r = vueCauserie();
+    if ($contenu.firstChild !== r) vider($contenu, r);
+    return;
+  }
   // Ne pas effacer un formulaire en cours de saisie à chaque mise à jour de la base
   if (etat.onglet === "nouveau" && $contenu.querySelector("form#form-defi")) return;
   const actif = document.activeElement;
@@ -574,8 +597,11 @@ function majPastilles() {
   const recomp = etat.defis.filter((d) => d.statut === "reussi" && d.recompense && !d.recompenseRemise && d.creePar === moi).length;
   const p1 = document.getElementById("pastille-defis");
   const p2 = document.getElementById("pastille-recomp");
+  const p3 = document.getElementById("pastille-causerie");
+  const nl = nbNonLus();
   p1.hidden = !aFaire; p1.textContent = aFaire;
   p2.hidden = !recomp; p2.textContent = recomp;
+  p3.hidden = !nl; p3.textContent = nl;
 }
 
 // ---------- Vue : défis ----------

@@ -99,5 +99,27 @@ service cloud.firestore {
     match /dates/{id} {
       allow read, write: if estApprouve();
     }
+
+    // Causerie : « famille » est ouverte à tous les membres approuvés ;
+    // une conversation privée n'est lisible que par ses deux participants.
+    function peutConv(cid) {
+      return estApprouve() && (cid == 'famille'
+        || request.auth.uid in get(/databases/$(database)/documents/conversations/$(cid)).data.membres);
+    }
+    match /conversations/{cid} {
+      allow read: if estApprouve() && (cid == 'famille' || request.auth.uid in resource.data.membres);
+      allow create: if estApprouve() && (cid == 'famille'
+        || (request.auth.uid in request.resource.data.membres && request.resource.data.membres.size() == 2));
+      allow update: if estApprouve() && (cid == 'famille'
+        || (request.auth.uid in resource.data.membres && request.resource.data.membres == resource.data.membres));
+
+      match /messages/{mid} {
+        allow read: if peutConv(cid);
+        allow create: if peutConv(cid) && request.resource.data.par == request.auth.uid;
+        allow update: if peutConv(cid) && (resource.data.par == request.auth.uid
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']));
+        allow delete: if peutConv(cid) && resource.data.par == request.auth.uid;
+      }
+    }
   }
 }
