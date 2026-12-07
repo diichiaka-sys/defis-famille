@@ -55,5 +55,27 @@ service cloud.firestore {
     match /preuves/{id} {
       allow read, write: if estApprouve();
     }
+
+    // Couverture et nom de la famille
+    match /famille/{id} {
+      allow read, write: if estApprouve();
+    }
+
+    // Souvenirs : chacun publie les siens ; tout membre peut ajouter ou retirer son cœur ;
+    // l'auteur ou l'administrateur supprime.
+    match /souvenirs/{id} {
+      allow read: if estApprouve();
+      allow create: if estApprouve() && request.resource.data.creePar == request.auth.uid;
+      allow update: if estApprouve()
+        && (request.auth.uid == resource.data.creePar
+            || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coeurs']));
+      allow delete: if estApprouve()
+        && (request.auth.uid == resource.data.creePar || estAdmin());
+    }
+
+    // Photos et morceaux de vidéo des souvenirs
+    match /medias/{id} {
+      allow read, write: if estApprouve();
+    }
   }
 }

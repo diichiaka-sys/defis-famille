@@ -1,5 +1,7 @@
 import * as fb from "./fb.js";
 import { ADMIN_EMAIL, NTFY } from "./firebase-config.js";
+import { el, toast, ecrire, aujourdhui, dateFr, dateMs, compresserImage, avatar, confettis, vider } from "./util.js";
+import { initSouvenirs, vueSouvenirs, fenetreNouveauSouvenir } from "./souvenirs.js";
 
 // ---------- Référentiels ----------
 const CATEGORIES = {
@@ -26,6 +28,8 @@ const etat = {
   demandes: [],        // comptes en attente d'approbation
   prenomInscription: null,
   defis: [],
+  souvenirs: [],
+  famille: {},         // { nom, couverture }
   onglet: "defis",
   periodeScores: "tout",
   desabonner: []
@@ -36,53 +40,9 @@ const $nav = document.getElementById("navigation");
 const $fenetre = document.getElementById("fenetre");
 
 // ---------- Outils ----------
-// Construit un élément HTML ; le texte est toujours inséré comme texte (pas de HTML injecté).
-function el(tag, attrs = {}, ...enfants) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs || {})) {
-    if (v === null || v === undefined || v === false) continue;
-    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
-    else if (k === "class") e.className = v;
-    else e.setAttribute(k, v === true ? "" : v);
-  }
-  for (const c of enfants.flat(Infinity)) {
-    if (c === null || c === undefined || c === false) continue;
-    e.append(c instanceof Node ? c : document.createTextNode(String(c)));
-  }
-  return e;
-}
-
-function toast(texte, duree = 2600) {
-  const m = document.getElementById("message");
-  m.textContent = texte;
-  m.hidden = false;
-  clearTimeout(toast.t);
-  toast.t = setTimeout(() => (m.hidden = true), duree);
-}
-
-// Les écritures ne bloquent pas l'écran : hors ligne, elles partent au retour du réseau.
-function ecrire(promesse, okTexte) {
-  promesse
-    .then(() => okTexte && toast(okTexte))
-    .catch((e) => {
-      console.error(e);
-      toast(e && e.code === "permission-denied"
-        ? "Accès refusé : adresse non autorisée dans les règles Firestore."
-        : "Erreur d'enregistrement : " + (e.message || e));
-    });
-}
-
 const nomDe = (uid) => (etat.membres.find((m) => m.id === uid) || {}).prenom || "?";
-const aujourdhui = () => new Date().toISOString().slice(0, 10);
+const membre = (uid) => etat.tousMembres.find((m) => m.id === uid) || null;
 const enRetard = (d) => d.echeance && ["propose", "en_cours"].includes(d.statut) && d.echeance < aujourdhui();
-function dateFr(iso) {
-  if (!iso) return "";
-  const [a, m, j] = iso.split("-");
-  return `${j}/${m}/${a}`;
-}
-function dateMs(ms) {
-  return ms ? new Date(ms).toLocaleDateString("fr-FR") : "";
-}
 
 // ---------- Notifications (application ntfy) ----------
 // Chaque membre a un canal secret ; il s'y abonne dans l'application ntfy sur son téléphone.
@@ -130,9 +90,23 @@ function notifier(uid, titre, message, tags) {
 
 const estAdmin = () => !!etat.user && etat.user.email === ADMIN_EMAIL.toLowerCase();
 
+function notifierAutres(titre, message, tags) {
+  etat.membres.forEach((m) => notifier(m.id, titre, message, tags));
+}
+
+initSouvenirs({
+  etat,
+  fenetre: $fenetre,
+  membre,
+  estAdmin,
+  notifierUn: notifier,
+  notifierAutres,
+  apresSouvenirDefi: (defiId, id) => ecrire(fb.majDefi(defiId, { souvenirId: id }))
+});
+
 // ---------- Démarrage ----------
 if (!fb.configureOk) {
-  $contenu.replaceChildren(
+  vider($contenu, 
     el("div", { class: "carte" },
       el("h3", {}, "Configuration manquante"),
       el("p", {}, "Ouvrez le fichier firebase-config.js et collez-y la configuration de votre projet Firebase (voir le guide LISEZMOI).")
@@ -192,7 +166,7 @@ function creerProfil(prenom) {
 function afficherErreurAcces(e) {
   $nav.hidden = true;
   majZoneUser();
-  $contenu.replaceChildren(
+  vider($contenu, 
     el("div", { class: "carte" },
       el("h3", {}, "Accès impossible"),
       el("p", {}, e && e.code === "permission-denied"
@@ -207,7 +181,7 @@ function afficherErreurAcces(e) {
 function afficherAttente() {
   $nav.hidden = true;
   majZoneUser();
-  $contenu.replaceChildren(
+  vider($contenu, 
     el("div", { class: "carte" },
       el("h3", {}, "Demande envoyée ⏳"),
       el("p", {}, "Votre compte est créé. L'administrateur doit maintenant approuver votre accès. Cet écran s'ouvrira automatiquement dès que ce sera fait."),
@@ -228,7 +202,7 @@ function afficherAttente() {
 function demarrerEcoute() {
   $nav.hidden = false;
   majZoneUser();
-  $contenu.replaceChildren(el("p", { class: "chargement" }, "Chargement des défis…"));
+  vider($contenu, el("p", { class: "chargement" }, "Chargement des défis…"));
   const surErreur = (e) => { console.error(e); afficherErreurAcces(e); };
   etat.desabonner.push(
     fb.ecouterMembres((liste) => {
@@ -243,7 +217,15 @@ function demarrerEcoute() {
     fb.ecouterDefis((liste) => {
       etat.defis = liste.sort((a, b) => (b.creeLe || 0) - (a.creeLe || 0));
       rendre();
-    }, surErreur)
+    }, surErreur),
+    fb.ecouterSouvenirs((liste) => {
+      etat.souvenirs = liste;
+      if (etat.onglet === "souvenirs" || etat.onglet === "defis") rendre();
+    }, (e) => console.error(e)),
+    fb.ecouterFamille((f) => {
+      etat.famille = f || {};
+      if (etat.onglet === "defis") rendre();
+    }, (e) => console.error(e))
   );
 }
 
@@ -251,11 +233,56 @@ function majZoneUser() {
   const z = document.getElementById("zone-user");
   z.replaceChildren();
   if (!etat.user) return;
-  z.append(
-    el("span", {}, etat.moi ? etat.moi.prenom : etat.user.email),
-    etat.moi ? el("button", { title: "Notifications", onclick: fenetreNotifications }, "🔔") : null,
-    el("button", { onclick: () => { if (confirm("Se déconnecter ?")) fb.deconnexion(); } }, "Quitter")
+  if (etat.moi && etat.moi.approuve !== false) {
+    z.append(el("button", { class: "bouton-profil", title: "Mon profil", onclick: fenetreProfil },
+      avatar({ ...etat.moi, id: etat.user.uid }, 34)));
+  } else {
+    z.append(
+      el("span", {}, etat.moi ? etat.moi.prenom : etat.user.email),
+      el("button", { onclick: () => { if (confirm("Se déconnecter ?")) fb.deconnexion(); } }, "Quitter")
+    );
+  }
+}
+
+// ---------- Profil ----------
+function fenetreProfil() {
+  const moi = { ...etat.moi, id: etat.user.uid };
+  const zoneAvatar = el("div", { class: "profil-avatar" }, avatar(moi, 96));
+  const choix = el("input", {
+    type: "file", accept: "image/*", class: "fichier",
+    onchange: async () => {
+      const f = choix.files[0];
+      if (!f) return;
+      try {
+        const img = await compresserImage(f, 256, 0.75, true);
+        etat.moi.avatar = img;
+        zoneAvatar.replaceChildren(avatar({ ...etat.moi, id: etat.user.uid }, 96));
+        ecrire(fb.setMembre(etat.user.uid, { avatar: img }), "Photo de profil mise à jour");
+        majZoneUser();
+      } catch { toast("Photo illisible."); }
+    }
+  });
+  const prenom = el("input", { maxlength: 30, value: etat.moi.prenom || "" });
+  vider($fenetre, 
+    el("h3", {}, "Mon profil"),
+    zoneAvatar,
+    el("label", { class: "bouton-fichier centre" }, "📷 Changer ma photo", choix),
+    el("label", {}, "Prénom affiché"),
+    el("div", { class: "ligne" }, prenom, el("button", {
+      style: "flex:0 0 auto",
+      onclick: () => {
+        const p = prenom.value.trim();
+        if (!p) return;
+        etat.moi.prenom = p;
+        ecrire(fb.setMembre(etat.user.uid, { prenom: p }), "Prénom enregistré");
+      }
+    }, "Enregistrer")),
+    blocNotifications(),
+    el("div", { class: "actions" },
+      el("button", { class: "b-danger", onclick: () => { if (confirm("Se déconnecter ?")) { $fenetre.close(); fb.deconnexion(); } } }, "Se déconnecter"),
+      el("button", { onclick: () => $fenetre.close() }, "Fermer"))
   );
+  $fenetre.showModal();
 }
 
 // ---------- Réglage des notifications ----------
@@ -291,7 +318,7 @@ function blocNotifications() {
 }
 
 function fenetreNotifications() {
-  $fenetre.replaceChildren(
+  vider($fenetre, 
     blocNotifications(),
     el("div", { class: "actions" }, el("button", { onclick: () => $fenetre.close() }, "Fermer"))
   );
@@ -351,7 +378,7 @@ function afficherConnexion(modeInscription = false) {
     }, modeInscription ? "J'ai déjà un compte : me connecter" : "Pas encore de compte ? En créer un"),
     modeInscription ? el("p", { class: "aide" }, "Votre accès sera ouvert après approbation par l'administrateur.") : null
   );
-  $contenu.replaceChildren(form);
+  vider($contenu, form);
 }
 
 // ---------- Profil manquant (cas rare : compte créé mais profil non enregistré) ----------
@@ -372,7 +399,7 @@ function afficherProfil() {
     el("label", {}, "Prénom"), prenom,
     el("div", { style: "margin-top:16px" }, el("button", { class: "b-principal b-large", type: "submit" }, "Continuer"))
   );
-  $contenu.replaceChildren(form);
+  vider($contenu, form);
 }
 
 // ---------- Navigation ----------
@@ -388,10 +415,10 @@ function rendre() {
   if (!etat.user || !etat.moi) return;
   $nav.querySelectorAll("button").forEach((b) => b.classList.toggle("actif", b.dataset.onglet === etat.onglet));
   majPastilles();
-  const vues = { defis: vueDefis, nouveau: vueNouveau, scores: vueScores, recompenses: vueRecompenses };
+  const vues = { defis: vueDefis, nouveau: vueNouveau, souvenirs: vueSouvenirs, scores: vueScores, recompenses: vueRecompenses };
   // Ne pas effacer un formulaire en cours de saisie à chaque mise à jour de la base
   if (etat.onglet === "nouveau" && $contenu.querySelector("form#form-defi")) return;
-  $contenu.replaceChildren(vues[etat.onglet]());
+  vider($contenu, vues[etat.onglet]());
 }
 
 function majPastilles() {
@@ -422,6 +449,7 @@ function vueDefis() {
   const termines = D.filter((d) => ["reussi", "echoue", "refuse"].includes(d.statut));
 
   const frag = el("div", {},
+    banniere(),
     estAdmin() && etat.demandes.length ? [
       el("h2", {}, `Demandes d'accès (${etat.demandes.length})`),
       etat.demandes.map(carteDemande)
@@ -443,6 +471,68 @@ function vueDefis() {
     )
   );
   return frag;
+}
+
+// ---------- Bannière familiale ----------
+function banniere() {
+  const f = etat.famille || {};
+  const nom = f.nom || "Notre famille";
+  const pts = (uid) => etat.defis.filter((d) => d.pourQui === uid && d.statut === "reussi")
+    .reduce((s, d) => s + (d.points || 0), 0);
+  const heure = new Date().getHours();
+  const salut = heure < 12 ? "Bonjour" : heure < 18 ? "Bon après-midi" : "Bonsoir";
+  const dernier = [...etat.souvenirs].sort((a, b) => (b.creeLe || 0) - (a.creeLe || 0))[0];
+
+  return el("div", {},
+    el("div", { class: "banniere" + (f.couverture ? "" : " sans-photo") },
+      f.couverture ? el("img", { src: f.couverture, alt: "Photo de famille" }) : null,
+      el("div", { class: "banniere-voile" }),
+      el("button", { class: "banniere-modifier", title: "Modifier la couverture", onclick: fenetreCouverture }, "✏️"),
+      el("div", { class: "banniere-texte" },
+        el("div", { class: "banniere-nom" }, nom),
+        el("div", { class: "banniere-membres" }, etat.membres.map((m) =>
+          el("div", { class: "membre-puce" }, avatar(m, 40), el("span", {}, m.prenom), el("small", {}, `${pts(m.id)} pts`))))
+      )
+    ),
+    el("p", { class: "salut" }, `${salut} ${etat.moi.prenom} 👋`),
+    dernier ? el("button", { class: "carte dernier-souvenir", onclick: () => { etat.onglet = "souvenirs"; rendre(); } },
+      dernier.vignette ? el("img", { src: dernier.vignette, alt: "" }) : el("span", { class: "grand-emoji" }, "📸"),
+      el("div", {}, el("small", {}, "Dernier souvenir"), el("strong", {}, dernier.titre))
+    ) : null
+  );
+}
+
+function fenetreCouverture() {
+  const f = etat.famille || {};
+  const nom = el("input", { maxlength: 40, value: f.nom || "", placeholder: "Ex. : Famille DIABY" });
+  let couverture = f.couverture || "";
+  const apercu = el("img", { class: "apercu", src: couverture || null, hidden: !couverture, alt: "" });
+  const choix = el("input", {
+    type: "file", accept: "image/*", class: "fichier",
+    onchange: async () => {
+      const fi = choix.files[0];
+      if (!fi) return;
+      try {
+        couverture = await compresserImage(fi, 1200, 0.7);
+        apercu.src = couverture;
+        apercu.hidden = false;
+      } catch { toast("Photo illisible."); }
+    }
+  });
+  vider($fenetre, 
+    el("h3", {}, "Couverture de la famille"),
+    el("label", {}, "Nom affiché"), nom,
+    el("label", {}, "Photo de famille"),
+    el("label", { class: "bouton-fichier" }, "📷 Choisir une photo", choix),
+    apercu,
+    el("div", { class: "actions" },
+      el("button", { class: "b-principal", onclick: () => {
+        ecrire(fb.setFamille({ nom: nom.value.trim(), couverture, modifiePar: etat.user.uid, modifieLe: Date.now() }), "Couverture enregistrée");
+        $fenetre.close();
+      } }, "Enregistrer"),
+      el("button", { onclick: () => $fenetre.close() }, "Annuler"))
+  );
+  $fenetre.showModal();
 }
 
 function carteDemande(m) {
@@ -499,6 +589,7 @@ function carteDefi(d) {
       el("button", { onclick: () => voirPreuve(d) }, "Voir la preuve"),
       el("button", { class: "b-principal", onclick: () => {
         maj({ statut: "reussi", termineLe: Date.now() }, "Défi validé 🏆");
+        confettis();
         notifier(d.pourQui, "Défi validé 🏆", `${d.titre} : +${d.points || 0} pts${d.recompense ? ". Récompense : " + d.recompense : ""}`, ["trophy"]);
       } }, "Valider"),
       el("button", { class: "b-danger", onclick: () => {
@@ -524,8 +615,11 @@ function carteDefi(d) {
   if (["reussi"].includes(d.statut) && d.aPreuve) {
     actions.push(el("button", { onclick: () => voirPreuve(d) }, "Voir la preuve"));
   }
+  if (d.statut === "reussi" && !d.souvenirId && (d.creePar === moi || d.pourQui === moi)) {
+    actions.push(el("button", { onclick: () => souvenirDuDefi(d) }, "📸 Garder en souvenir"));
+  }
 
-  return el("div", { class: "carte" },
+  return el("div", { class: `carte carte-defi cat-${d.categorie || "autre"}` },
     el("div", { class: "carte-haut" },
       el("span", {}, `${cat.icone} ${cat.label}`),
       el("span", { class: `statut st-${d.statut}` }, STATUTS[d.statut] || d.statut)
@@ -533,7 +627,7 @@ function carteDefi(d) {
     el("h3", {}, d.titre),
     d.description ? el("p", { class: "desc" }, d.description) : null,
     el("div", { class: "infos" },
-      el("span", {}, `${nomDe(d.creePar)} → `, el("b", {}, nomDe(d.pourQui))),
+      el("span", { class: "duo" }, avatar(membre(d.creePar), 22), `${nomDe(d.creePar)} → `, avatar(membre(d.pourQui), 22), el("b", {}, nomDe(d.pourQui))),
       el("span", {}, "⭐ ", el("b", {}, `${d.points || 0} pts`)),
       d.echeance ? el("span", { class: enRetard(d) ? "retard" : "" }, `📅 ${dateFr(d.echeance)}${enRetard(d) ? " (en retard)" : ""}`) : null
     ),
@@ -546,24 +640,6 @@ function carteDefi(d) {
 }
 
 // ---------- Preuve de réalisation ----------
-function compresserImage(fichier, max = 1024, qualite = 0.6) {
-  return new Promise((ok, ko) => {
-    const img = new Image();
-    const url = URL.createObjectURL(fichier);
-    img.onload = () => {
-      const r = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.width * r);
-      c.height = Math.round(img.height * r);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(url);
-      ok(c.toDataURL("image/jpeg", qualite));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); ko(new Error("Image illisible")); };
-    img.src = url;
-  });
-}
-
 function fenetrePreuve(d) {
   let photo = null;
   const apercu = el("img", { class: "apercu", hidden: true, alt: "Aperçu de la photo" });
@@ -597,7 +673,7 @@ function fenetrePreuve(d) {
     }
   }, "Envoyer pour validation");
 
-  $fenetre.replaceChildren(
+  vider($fenetre, 
     el("h3", {}, "Prouver la réalisation"),
     el("p", { class: "aide" }, d.titre),
     el("label", {}, "Photo (facultative)"), fichier, apercu,
@@ -607,12 +683,26 @@ function fenetrePreuve(d) {
   $fenetre.showModal();
 }
 
+async function souvenirDuDefi(d) {
+  let photos = [];
+  if (d.aPreuve) {
+    try { const p = await fb.getPreuve(d.id); if (p && p.photo) photos = [p.photo]; } catch (e) { console.error(e); }
+  }
+  fenetreNouveauSouvenir({
+    titre: "🏆 " + d.titre,
+    texte: [d.description, d.commentairePreuve].filter(Boolean).join("\n\n"),
+    date: new Date(d.termineLe || Date.now()).toISOString().slice(0, 10),
+    photos,
+    defiId: d.id
+  });
+}
+
 async function voirPreuve(d) {
-  $fenetre.replaceChildren(el("h3", {}, "Preuve"), el("p", { class: "aide" }, "Chargement…"));
+  vider($fenetre, el("h3", {}, "Preuve"), el("p", { class: "aide" }, "Chargement…"));
   $fenetre.showModal();
   let p = null;
   try { if (d.aPreuve) p = await fb.getPreuve(d.id); } catch (e) { console.error(e); }
-  $fenetre.replaceChildren(
+  vider($fenetre, 
     el("h3", {}, d.titre),
     d.commentairePreuve ? el("p", {}, d.commentairePreuve) : null,
     p && p.photo ? el("img", { src: p.photo, alt: "Photo de la réalisation" }) : el("p", { class: "aide" }, "Pas de photo."),
@@ -659,7 +749,7 @@ function vueNouveau() {
       notifier(pourQui.value, "Nouveau défi 🎯", `${etat.moi.prenom} vous lance un défi : ${t} (${Math.max(1, parseInt(points.value, 10) || 1)} pts)`, ["dart"]);
       form.reset();
       etat.onglet = "defis";
-      $contenu.replaceChildren(); // libère le formulaire
+      vider($contenu, ); // libère le formulaire
       rendre();
     }
   },
@@ -718,7 +808,7 @@ function vueScores() {
     el("div", { class: "filtre" }, boutonPeriode("mois", "Ce mois"), boutonPeriode("annee", "Cette année"), boutonPeriode("tout", "Tout")),
     stats.map((s, i) => el("div", { class: "score" },
       el("div", { class: "score-tete" },
-        el("span", { class: "score-nom" }, `${i === 0 && s.points > 0 ? "👑 " : ""}${s.m.prenom}`),
+        el("span", { class: "score-nom" }, avatar(s.m, 40), `${i === 0 && s.points > 0 ? "👑 " : ""}${s.m.prenom}`),
         el("span", { class: "score-points" }, s.points, el("small", {}, " pts"))
       ),
       el("div", { class: "barre" }, el("div", { style: `width:${Math.round((s.points / maxPts) * 100)}%` })),
@@ -760,6 +850,7 @@ function vueRecompenses() {
       class: "b-principal",
       onclick: () => {
         ecrire(fb.majDefi(d.id, { recompenseRemise: true, recompenseRemiseLe: Date.now(), modifieLe: Date.now() }), "Récompense marquée comme remise");
+        confettis();
         notifier(d.pourQui, "Récompense remise 🎁", `${d.recompense} (défi : ${d.titre})`, ["gift"]);
       }
     }, "Marquer comme remise"))) : el("p", { class: "vide" }, "Aucune récompense en attente."),

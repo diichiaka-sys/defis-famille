@@ -8,7 +8,7 @@ Durée : 30 à 45 minutes. Il faut un ordinateur avec Chrome pour les étapes 1 
 
 | Fichier | Rôle |
 |---|---|
-| index.html, style.css, app.js | L'application |
+| index.html, style.css, app.js, util.js, souvenirs.js | L'application |
 | fb.js | Connexion à Firebase (ne pas modifier) |
 | firebase-config.js | **À remplir** à l'étape 3 (configuration + votre adresse) |
 | firestore.rules | Règles d'accès à copier dans Firebase à l'étape 2 |
@@ -100,6 +100,14 @@ Le nom du canal fonctionne comme un mot de passe : ne le partagez pas. Les notif
 5. **Récompense** : quand la récompense a été donnée, le lanceur la marque comme remise.
 
 Seuls les défis validés rapportent des points. L'onglet Scores affiche le classement du mois, de l'année ou de toute la période.
+
+## Souvenirs, couverture et profils
+
+- **Couverture** : sur l'accueil, touchez ✏️ pour choisir la photo de famille et le nom affiché. Tout membre approuvé peut la changer.
+- **Photo de profil** : touchez votre avatar en haut à droite.
+- **Souvenirs** : onglet 📸. Un souvenir contient un titre, une date, un récit, jusqu'à 6 photos et un clip vidéo. Les clips de plus de 30 secondes sont coupés, et les vidéos lourdes sont réduites. La réduction se fait en temps réel : un clip de 30 secondes demande environ 30 secondes de préparation. Une connexion internet est nécessaire pour publier.
+- **Défi réussi** : le bouton « 📸 Garder en souvenir » en fait un souvenir, avec la photo de preuve.
+- **Capacité** : la base gratuite contient 1 Go. Une photo pèse environ 0,2 Mo et un clip de 30 secondes entre 1,5 et 6 Mo.
 
 ## Ajouter un membre de la famille
 

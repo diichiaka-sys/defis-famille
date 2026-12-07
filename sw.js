@@ -1,12 +1,14 @@
 // Service worker : garde l'application disponible même avec une connexion faible.
 // Augmentez le numéro de version à chaque mise à jour des fichiers.
-const VERSION = "defis-v3";
+const VERSION = "defis-v4";
 const FICHIERS = [
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
   "./fb.js",
+  "./util.js",
+  "./souvenirs.js",
   "./firebase-config.js",
   "./manifest.webmanifest",
   "./icon-192.png",
@@ -46,7 +48,7 @@ self.addEventListener("fetch", (e) => {
   }
 
   // Bibliothèque Firebase (gstatic) : copie locale d'abord
-  if (url.hostname === "www.gstatic.com") {
+  if (["www.gstatic.com", "fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname)) {
     e.respondWith(
       caches.match(e.request).then(
         (local) =>

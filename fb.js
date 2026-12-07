@@ -6,7 +6,8 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot
+  collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot,
+  arrayUnion, arrayRemove
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
@@ -62,3 +63,25 @@ export const getPreuve = async (id) => {
   const s = await getDoc(doc(db, "preuves", id));
   return s.exists() ? s.data() : null;
 };
+
+// ---------- Famille (couverture, nom) ----------
+export const ecouterFamille = (cb, err) =>
+  onSnapshot(doc(db, "famille", "general"), (s) => cb(s.exists() ? s.data() : {}), err);
+export const setFamille = (data) => setDoc(doc(db, "famille", "general"), data, { merge: true });
+
+// ---------- Souvenirs ----------
+export const nouvelIdSouvenir = () => doc(collection(db, "souvenirs")).id;
+export const ecouterSouvenirs = (cb, err) =>
+  onSnapshot(collection(db, "souvenirs"), (s) => cb(enListe(s)), err);
+export const setSouvenir = (id, data) => setDoc(doc(db, "souvenirs", id), data);
+export const supprimerSouvenir = (id) => deleteDoc(doc(db, "souvenirs", id));
+export const basculerCoeur = (id, uid, on) =>
+  updateDoc(doc(db, "souvenirs", id), { coeurs: on ? arrayUnion(uid) : arrayRemove(uid) });
+
+// Médias (photos et morceaux de vidéo), chargés à la demande
+export const setMedia = (id, data) => setDoc(doc(db, "medias", id), data);
+export const getMedia = async (id) => {
+  const s = await getDoc(doc(db, "medias", id));
+  return s.exists() ? s.data() : null;
+};
+export const supprimerMedia = (id) => deleteDoc(doc(db, "medias", id));
