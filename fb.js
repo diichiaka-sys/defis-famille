@@ -9,13 +9,14 @@ import {
   collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot,
   arrayUnion, arrayRemove, query, where, orderBy, limit, deleteField
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getMessaging, getToken, isSupported } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 export const configureOk = !String(firebaseConfig.apiKey).includes("COLLER_ICI");
 
-let auth, db;
+let app, auth, db;
 if (configureOk) {
-  const app = initializeApp(firebaseConfig);
+  app = initializeApp(firebaseConfig);
   auth = getAuth(app);
   auth.languageCode = "fr";
   // Cache local : l'application reste lisible hors ligne et
@@ -113,3 +114,10 @@ export const ecouterMessages = (cid, n, cb, err) =>
 export const envoyerMessage = (cid, data) => addDoc(collection(db, "conversations", cid, "messages"), data);
 export const majMessage = (cid, mid, data) => updateDoc(doc(db, "conversations", cid, "messages", mid), data);
 export const supprimerMessage = (cid, mid) => deleteDoc(doc(db, "conversations", cid, "messages", mid));
+
+// ---------- Notifications push (Firebase Cloud Messaging) ----------
+export async function jetonPush(vapidKey, registration) {
+  if (!(await isSupported())) throw new Error("Notifications non prises en charge par ce navigateur.");
+  return getToken(getMessaging(app), { vapidKey, serviceWorkerRegistration: registration });
+}
+export const idToken = () => (auth.currentUser ? auth.currentUser.getIdToken() : Promise.reject(new Error("non connecté")));

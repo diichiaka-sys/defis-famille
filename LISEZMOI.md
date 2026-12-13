@@ -1,4 +1,6 @@
-# Défis en famille – Guide d'installation
+# Denbaya – Guide d'installation
+
+Denbaya (« la famille » en bambara) : défis, souvenirs et causerie pour la famille.
 
 Application web installable (PWA) pour Android. Les données sont stockées dans Firebase (Google), sur l'offre gratuite « Spark ». L'application est hébergée gratuitement sur GitHub Pages.
 
@@ -68,7 +70,7 @@ Dans **Authentication**, ouvrez **Settings** puis **Domaines autorisés**. Cliqu
 
 ## Étape 7 – Activer les notifications (chaque membre)
 
-Les notifications passent par **ntfy**, une application gratuite qui ne demande ni compte ni carte bancaire.
+Les notifications arrivent directement de l'application (voir « Notifications » plus bas).
 
 1. Installez **ntfy** depuis le Play Store.
 2. Dans Défis en famille, touchez 🔔 en haut de l'écran. L'application affiche votre canal personnel (par exemple `defis-k3m9…`). Touchez **Copier**.
@@ -119,6 +121,14 @@ Seuls les défis validés rapportent des points. L'onglet Scores affiche le clas
 - **Dates de famille** : rubrique « À venir » sur l'accueil, bouton « Gérer ». La rubrique « Il y a un an » rappelle les souvenirs de la même période.
 - **Enfants** : dans Mon profil, rubrique « Enfants ». Ces profils n'ont pas d'adresse e-mail : le parent accepte et coche leurs défis, et reçoit leurs notifications.
 - **Sauvegarde** : dans Mon profil, « Télécharger la sauvegarde ». Le fichier ZIP contient tous les souvenirs (photos, vidéos, récits) et l'historique au format JSON.
+
+## Notifications (serveur Apps Script)
+
+Les notifications passent par Firebase Cloud Messaging. Elles sont envoyées par un script Google Apps Script, « Denbaya notifications », sur le compte de l'administrateur (code : `serveur-notifications.gs`).
+- Chaque membre touche une fois « Activer sur ce téléphone » dans son profil.
+- Le script vérifie que l'expéditeur est un membre approuvé, puis envoie les notifications aux téléphones abonnés.
+- Un déclencheur horaire envoie les rappels : 20 h (journée non cochée), 9 h (veille d'échéance), 18 h et 8 h (dates de famille).
+- Pour modifier le script : script.google.com › Denbaya notifications. Après une modification, utilisez « Déployer › Gérer les déploiements › Modifier › Nouvelle version », pour garder la même adresse.
 
 ## Causerie
 

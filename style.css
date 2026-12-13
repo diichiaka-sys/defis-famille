@@ -418,3 +418,6 @@ label.b-rond { font-weight: 400; }
 .rec small { color: var(--gris); font-weight: 400; }
 .rec-point { width: 10px; height: 10px; border-radius: 50%; background: var(--rouge); animation: clignote 1s infinite; }
 @keyframes clignote { 50% { opacity: .2; } }
+
+.titre-app { display: flex; align-items: center; gap: 8px; }
+.logo-app { width: 30px; height: 30px; border-radius: 8px; box-shadow: 0 0 0 2px rgba(255,255,255,.6); }

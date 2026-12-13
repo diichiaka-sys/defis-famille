@@ -1,6 +1,6 @@
 // Service worker : garde l'application disponible même avec une connexion faible.
 // Augmentez le numéro de version à chaque mise à jour des fichiers.
-const VERSION = "defis-v6";
+const VERSION = "denbaya-v8";
 const FICHIERS = [
   "./",
   "./index.html",
@@ -10,7 +10,7 @@ const FICHIERS = [
   "./util.js",
   "./souvenirs.js",
   "./modeles.js",
-  "./rappels.js",
+  "./push.js",
   "./badges.js",
   "./social.js",
   "./dates.js",
@@ -19,7 +19,8 @@ const FICHIERS = [
   "./firebase-config.js",
   "./manifest.webmanifest",
   "./icon-192.png",
-  "./icon-512.png"
+  "./icon-512.png",
+  "./badge-72.png"
 ];
 
 self.addEventListener("install", (e) => {
@@ -70,4 +71,40 @@ self.addEventListener("fetch", (e) => {
   }
   // Les échanges avec la base Firestore ne passent pas par ce cache :
   // Firestore gère lui-même le mode hors ligne.
+});
+
+// ---------- Notifications push ----------
+self.addEventListener("push", (e) => {
+  let d = {};
+  try {
+    const j = e.data ? e.data.json() : {};
+    d = j.data || j;
+  } catch (err) {
+    d = { corps: e.data ? e.data.text() : "" };
+  }
+  const titre = d.titre || "Denbaya";
+  e.waitUntil(self.registration.showNotification(titre, {
+    body: d.corps || "",
+    icon: "icon-192.png",
+    badge: "badge-72.png",
+    tag: d.tag || undefined,
+    renotify: !!d.tag,
+    data: { lien: d.lien || "./" }
+  }));
+});
+
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const lien = (e.notification.data && e.notification.data.lien) || "./";
+  e.waitUntil((async () => {
+    const fenetres = await clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (const c of fenetres) {
+      if (c.url.startsWith(self.registration.scope)) {
+        await c.focus();
+        if ("navigate" in c) { try { await c.navigate(lien); } catch (err) {} }
+        return;
+      }
+    }
+    await clients.openWindow(lien);
+  })());
 });

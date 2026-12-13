@@ -17,5 +17,7 @@ export const firebaseConfig = {
 // La même adresse doit figurer dans firestore.rules.
 export const ADMIN_EMAIL = "diichiaka@gmail.com";
 
-// Serveur de notifications (application ntfy). Ne pas modifier.
-export const NTFY = "https://ntfy.sh";
+// Notifications push : clé publique « Web Push » (Firebase > Paramètres > Cloud Messaging)
+// et adresse du petit serveur Google Apps Script qui envoie les notifications.
+export const VAPID_KEY = "BIOm1iTxDC2ahK6v7_MaQZkVRN6KXkutOv6Z_vicKnjRWEZuC2cQ-8eZUQbPF8leSR6PF68JzHSTx6M3elUvmrw";
+export const PUSH_URL = "https://script.google.com/macros/s/AKfycbxh-Kcejwvi5gIOO_iucsxvmK-WKCaq2dyNgpw8EAX-jgst6qzOVZPcm-mDe_FgLGtT/exec";

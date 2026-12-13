@@ -67,7 +67,7 @@ export async function sauvegarder(etat, fenetre) {
     const blob = await zip.generateAsync({ type: "blob" }, (meta) => {
       statut.textContent = `Compression du fichier… ${Math.round(meta.percent)} %`;
     });
-    const nom = `Sauvegarde-Defis-en-famille-${new Date().toISOString().slice(0, 10)}.zip`;
+    const nom = `Sauvegarde-Denbaya-${new Date().toISOString().slice(0, 10)}.zip`;
     const a = el("a", { href: URL.createObjectURL(blob), download: nom });
     document.body.append(a);
     a.click();

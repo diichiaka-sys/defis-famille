@@ -1,9 +1,9 @@
 import * as fb from "./fb.js";
-import { ADMIN_EMAIL, NTFY } from "./firebase-config.js";
+import { ADMIN_EMAIL } from "./firebase-config.js";
+import * as push from "./push.js";
 import { el, toast, ecrire, aujourdhui, dateFr, dateMs, compresserImage, avatar, confettis, vider } from "./util.js";
 import { initSouvenirs, vueSouvenirs, fenetreNouveauSouvenir, ouvrirSouvenir } from "./souvenirs.js";
 import { MODELES } from "./modeles.js";
-import { programmer, aHeure, nettoyer as nettoyerRappels } from "./rappels.js";
 import { statistiques, niveau, BADGES, badgesObtenus } from "./badges.js";
 import { initSocial, blocSocial, rafraichirBlocs } from "./social.js";
 import { initDates, blocDates, aVenir } from "./dates.js";
@@ -72,59 +72,23 @@ function joursDuDefi(d) {
 }
 const nbFaits = (d) => joursDuDefi(d).filter((j) => (d.jours || {})[j]).length;
 
-// ---------- Notifications (application ntfy) ----------
-// Chaque membre a un canal secret ; il s'y abonne dans l'application ntfy sur son téléphone.
+// ---------- Notifications push ----------
+// Les notifications partent par le serveur Apps Script, qui les envoie aux téléphones abonnés
+// (pour un enfant, au téléphone de son parent).
 const urlApp = () => location.origin + location.pathname.replace(/index\.html$/, "");
-const nouveauCanal = () => {
-  const a = new Uint8Array(18);
-  crypto.getRandomValues(a);
-  return "defis-" + Array.from(a, (x) => "abcdefghijkmnpqrstuvwxyz23456789"[x % 32]).join("");
-};
-const FILE_NOTIF = "notifsEnAttente";
 
-function envoyerNotif(n) {
-  return fetch(NTFY + "/", { method: "POST", body: JSON.stringify(n) }).then((r) => {
-    if (!r.ok) throw new Error("ntfy " + r.status);
-  });
-}
-// Hors connexion, la notification est gardée et envoyée au retour du réseau.
-function notifierCanal(canal, titre, message, tags = [], click = "") {
-  if (!canal) return;
-  const n = { topic: canal, title: titre, message, tags, click: click || urlApp(), icon: urlApp() + "icon-192.png" };
-  envoyerNotif(n).catch(() => {
-    try {
-      const f = JSON.parse(localStorage.getItem(FILE_NOTIF) || "[]");
-      f.push(n);
-      localStorage.setItem(FILE_NOTIF, JSON.stringify(f.slice(-50)));
-    } catch {}
-  });
-}
-async function viderFileNotifs() {
-  let f;
-  try { f = JSON.parse(localStorage.getItem(FILE_NOTIF) || "[]"); } catch { f = []; }
-  if (!f.length) return;
-  const reste = [];
-  for (const n of f) { try { await envoyerNotif(n); } catch { reste.push(n); } }
-  localStorage.setItem(FILE_NOTIF, JSON.stringify(reste));
-}
-window.addEventListener("online", viderFileNotifs);
-setTimeout(viderFileNotifs, 3000);
-
-function notifier(uid, titre, message, tags) {
+function notifier(uid, titre, message, tags, lien) {
   if (!uid || uid === etat.user.uid) return;
-  const m = etat.tousMembres.find((x) => x.id === uid);
-  if (m && m.gere) {
-    if (m.parent === etat.user.uid) return;
-    const p = etat.tousMembres.find((x) => x.id === m.parent);
-    return notifierCanal(p && p.sujetNotif, `${titre} (pour ${m.prenom})`, message, tags);
-  }
-  notifierCanal(m && m.sujetNotif, titre, message, tags);
+  const m = membre(uid);
+  if (m && m.gere && m.parent === etat.user.uid) return;
+  push.envoyer({ to: [uid], titre, corps: message, lien: lien || urlApp() });
 }
 
 const estAdmin = () => !!etat.user && etat.user.email === ADMIN_EMAIL.toLowerCase();
 
-function notifierAutres(titre, message, tags) {
-  etat.membres.filter((m) => !m.gere).forEach((m) => notifier(m.id, titre, message, tags));
+function notifierAutres(titre, message) {
+  const to = etat.membres.filter((m) => !m.gere && m.id !== etat.user.uid).map((m) => m.id);
+  if (to.length) push.envoyer({ to, titre, corps: message, lien: urlApp() });
 }
 
 initSouvenirs({
@@ -142,7 +106,7 @@ function notifierCanalPour(uid, titre, message, tags, click, cid) {
   if (!uid || uid === etat.user.uid) return;
   const m = membre(uid);
   if (!m || m.gere || (m.sourdine || {})[cid]) return;
-  notifierCanal(m.sujetNotif, titre, message, tags, click);
+  push.envoyer({ to: [uid], titre, corps: message, lien: click, tag: cid });
 }
 initCauserie({ etat, membre, notifierCanalPour, urlApp, rendre: () => rendre(), majPastilles: () => majPastilles(), fenetre: $fenetre });
 function ouvrirDepuisLien() {
@@ -180,11 +144,8 @@ if (!fb.configureOk) {
       return afficherProfil();
     }
     etat.moi = profil;
-    if (!profil.sujetNotif) {
-      profil.sujetNotif = nouveauCanal();
-      ecrire(fb.setMembre(u.uid, { sujetNotif: profil.sujetNotif }));
-    }
-    if (estAdmin()) ecrire(fb.setConfig({ canalAdmin: profil.sujetNotif }));
+    // Jeton de notification à jour sur ce téléphone (sans rien demander)
+    push.activer(u.uid, true).catch((e) => console.warn(e));
     if (profil.approuve || estAdmin()) demarrerEcoute();
     else afficherAttente();
   });
@@ -196,18 +157,15 @@ function creerProfil(prenom) {
     prenom,
     email: etat.user.email,
     approuve: estAdmin(),
-    sujetNotif: nouveauCanal(),
     creeLe: Date.now()
   };
   etat.moi = { id: etat.user.uid, ...profil };
   ecrire(fb.setMembre(etat.user.uid, profil));
   if (estAdmin()) {
-    ecrire(fb.setConfig({ canalAdmin: profil.sujetNotif }));
     demarrerEcoute();
   } else {
-    fb.getConfig()
-      .then((c) => notifierCanal(c.canalAdmin, "Demande d'accès", `${prenom} (${etat.user.email}) demande à rejoindre Défis en famille.`, ["bust_in_silhouette"]))
-      .catch(console.error);
+    // Laisser le profil s'enregistrer avant de prévenir l'administrateur
+    setTimeout(() => push.envoyer({ action: "demande", corps: `${prenom} (${etat.user.email}) demande à rejoindre l'application.` }), 3000);
     afficherAttente();
   }
 }
@@ -291,36 +249,12 @@ function demarrerEcoute() {
   ouvrirDepuisLien();
 }
 
-// ---------- Rappels programmés et badges ----------
+// ---------- Badges ----------
+// Les rappels (20 h, veille d'échéance, dates de famille) sont envoyés par le serveur Apps Script.
 let minuteurPlan = null;
 function planifier() {
   clearTimeout(minuteurPlan);
-  minuteurPlan = setTimeout(() => {
-    nettoyerRappels();
-    const canal = etat.moi && etat.moi.sujetNotif;
-    const auj = aujourdhui();
-    const click = urlApp();
-    etat.defis.filter((d) => d.statut === "en_cours" && jeGere(d.pourQui)).forEach((d) => {
-      const qui = d.pourQui === etat.user.uid ? "" : ` (${nomDe(d.pourQui)})`;
-      // Rappel du soir à 20 h, aujourd'hui et les 2 jours suivants
-      joursDuDefi(d).filter((j) => j >= auj && j <= decaler(auj, 2)).forEach((j) => {
-        if ((d.jours || {})[j]) return;
-        programmer(canal, `${d.id}:${j}:soir`, aHeure(j, 20), `⏰ ${d.titre}${qui}`,
-          "Si ce n'est pas déjà fait, pensez à cocher votre journée dans l'application.", ["alarm_clock"], click);
-      });
-      // Veille de l'échéance à 9 h
-      if (d.echeance) {
-        programmer(canal, `${d.id}:echeance`, aHeure(decaler(d.echeance, -1), 9), `📅 Dernier jour demain${qui}`,
-          `${d.titre} se termine demain. N'oubliez pas d'envoyer votre preuve.`, ["calendar"], click);
-      }
-    });
-    // Dates de famille : la veille à 18 h et le jour même à 8 h
-    aVenir(3).forEach(({ d, quand }) => {
-      programmer(canal, `date:${d.id}:${quand}:veille`, aHeure(decaler(quand, -1), 18), "📅 Demain", d.titre, ["calendar"], click);
-      programmer(canal, `date:${d.id}:${quand}:jour`, aHeure(quand, 8), "🎉 Aujourd'hui", d.titre, ["tada"], click);
-    });
-    verifierBadges();
-  }, 1500);
+  minuteurPlan = setTimeout(verifierBadges, 1500);
 }
 
 function verifierBadges() {
@@ -439,33 +373,42 @@ function blocEnfants() {
 
 // ---------- Réglage des notifications ----------
 function blocNotifications() {
-  const canal = etat.moi && etat.moi.sujetNotif;
-  if (!canal) return el("p", { class: "aide" }, "Canal en cours de création…");
-  const copier = el("button", {
-    onclick: async () => {
-      try { await navigator.clipboard.writeText(canal); toast("Nom du canal copié"); }
-      catch { toast("Copie impossible : sélectionnez le texte à la main."); }
+  const statut = el("p", { class: "aide" });
+  const majStatut = () => {
+    const p = push.permission();
+    const ici = localStorage.getItem("pushJeton:" + etat.user.uid);
+    statut.textContent = !push.pushConfigure() ? "Le serveur de notifications n'est pas encore configuré."
+      : p === "unsupported" ? "Ce navigateur ne prend pas en charge les notifications. Ouvrez l'application dans Chrome."
+      : p === "denied" ? "Notifications bloquées : dans Chrome, touchez le cadenas à gauche de l'adresse, puis Autorisations › Notifications › Autoriser."
+      : p === "granted" && ici ? "✅ Notifications activées sur ce téléphone."
+      : "Notifications pas encore activées sur ce téléphone.";
+  };
+  majStatut();
+  const activer = el("button", {
+    class: "b-principal", onclick: async () => {
+      activer.disabled = true;
+      try {
+        await push.activer(etat.user.uid);
+        localStorage.setItem("pushOk", "1");
+        toast("Notifications activées 🔔");
+      } catch (e) { toast(e.message || "Activation impossible."); }
+      activer.disabled = false;
+      majStatut();
+      if (etat.onglet === "defis") rendre();
     }
-  }, "Copier");
+  }, "Activer sur ce téléphone");
   return el("div", { class: "carte" },
     el("h3", {}, "🔔 Notifications"),
-    el("ol", { class: "etapes" },
-      el("li", {}, "Installez l'application gratuite « ntfy » depuis le Play Store."),
-      el("li", {}, "Ouvrez-la, appuyez sur « + », collez le nom de canal ci-dessous, puis « S'abonner »."),
-      el("li", {}, "Appuyez sur « Tester » : une notification doit arriver.")
-    ),
-    el("div", { class: "canal" }, canal),
+    el("p", { class: "aide" }, "Nouveaux défis, validations, souvenirs, messages de la causerie et rappels arrivent directement sur le téléphone. À activer une fois sur chaque téléphone."),
+    statut,
     el("div", { class: "actions" },
-      copier,
+      activer,
       el("button", {
         onclick: () => {
-          envoyerNotif({ topic: canal, title: "Test", message: "Les notifications de Défis en famille fonctionnent.", tags: ["white_check_mark"], click: urlApp() })
-            .then(() => toast("Notification de test envoyée"))
-            .catch(() => toast("Envoi impossible : vérifiez la connexion."));
+          push.envoyer({ action: "test" });
+          toast("Notification de test envoyée : elle doit arriver dans quelques secondes.");
         }
-      }, "Tester")
-    ),
-    el("p", { class: "aide" }, "Ce nom de canal sert de mot de passe : ne le partagez pas.")
+      }, "Tester"))
   );
 }
 
@@ -566,6 +509,7 @@ $nav.addEventListener("click", (ev) => {
 
 function rendre() {
   if (!etat.user || !etat.moi) return;
+  if (etat.moi.approuve !== true && !estAdmin()) return; // compte en attente : écran d'attente
   $nav.querySelectorAll("button").forEach((b) => b.classList.toggle("actif", b.dataset.onglet === etat.onglet));
   majPastilles();
   const vues = { defis: vueDefis, nouveau: vueNouveau, souvenirs: vueSouvenirs, causerie: vueCauserie, scores: vueScores, recompenses: vueRecompenses };
@@ -625,11 +569,11 @@ function vueDefis() {
       el("h2", {}, `Demandes d'accès (${etat.demandes.length})`),
       etat.demandes.map(carteDemande)
     ] : null,
-    !localStorage.getItem("notifOk") ? el("div", { class: "carte" },
+    push.permission() !== "granted" && !localStorage.getItem("pushOk") ? el("div", { class: "carte" },
       el("p", { style: "margin:0 0 8px" }, "🔔 Activez les notifications pour être prévenu(e) des nouveaux défis."),
       el("div", { class: "actions" },
         el("button", { class: "b-principal", onclick: fenetreNotifications }, "Configurer"),
-        el("button", { onclick: () => { localStorage.setItem("notifOk", "1"); rendre(); } }, "C'est fait")
+        el("button", { onclick: () => { localStorage.setItem("pushOk", "1"); rendre(); } }, "Plus tard")
       )
     ) : null,
     blocDates(),
@@ -718,7 +662,7 @@ function carteDemande(m) {
       el("button", {
         class: "b-principal", onclick: () => {
           ecrire(fb.setMembre(m.id, { approuve: true, approuveLe: Date.now() }), `${m.prenom} a maintenant accès`);
-          notifierCanal(m.sujetNotif, "Accès accordé ✅", "Votre accès à Défis en famille est ouvert.", ["tada"]);
+          push.envoyer({ to: [m.id], titre: "Accès accordé ✅", corps: "Votre accès à l'application est ouvert.", lien: urlApp() });
         }
       }, "Approuver"),
       el("button", {

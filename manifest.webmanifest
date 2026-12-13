@@ -1,7 +1,7 @@
 {
-  "name": "Défis en famille",
-  "short_name": "Défis",
-  "description": "Défis sportifs, socioculturels et éducatifs entre membres de la famille",
+  "name": "Denbaya",
+  "short_name": "Denbaya",
+  "description": "Denbaya, l'application de la famille : défis, souvenirs et causerie",
   "lang": "fr",
   "start_url": "./index.html",
   "scope": "./",
