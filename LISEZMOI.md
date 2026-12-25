@@ -10,7 +10,7 @@ Durée : 30 à 45 minutes. Il faut un ordinateur avec Chrome pour les étapes 1 
 
 | Fichier | Rôle |
 |---|---|
-| index.html, style.css, app.js, util.js, souvenirs.js, social.js, dates.js, badges.js, rappels.js, modeles.js, sauvegarde.js, causerie.js | L'application |
+| index.html, style.css, app.js, util.js, souvenirs.js, social.js, dates.js, badges.js, rappels.js, modeles.js, sauvegarde.js, causerie.js, budget.js | L'application |
 | fb.js | Connexion à Firebase (ne pas modifier) |
 | firebase-config.js | **À remplir** à l'étape 3 (configuration + votre adresse) |
 | firestore.rules | Règles d'accès à copier dans Firebase à l'étape 2 |

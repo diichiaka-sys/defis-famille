@@ -1,6 +1,6 @@
 // Service worker : garde l'application disponible même avec une connexion faible.
 // Augmentez le numéro de version à chaque mise à jour des fichiers.
-const VERSION = "denbaya-v8";
+const VERSION = "denbaya-v9";
 const FICHIERS = [
   "./",
   "./index.html",
@@ -16,6 +16,7 @@ const FICHIERS = [
   "./dates.js",
   "./sauvegarde.js",
   "./causerie.js",
+  "./budget.js",
   "./firebase-config.js",
   "./manifest.webmanifest",
   "./icon-192.png",

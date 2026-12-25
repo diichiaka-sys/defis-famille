@@ -9,6 +9,7 @@ import { initSocial, blocSocial, rafraichirBlocs } from "./social.js";
 import { initDates, blocDates, aVenir } from "./dates.js";
 import { sauvegarder } from "./sauvegarde.js";
 import { initCauserie, demarrerCauserie, vueCauserie, causerieOuverte, ouvrirConv, fermerConv, nbNonLus } from "./causerie.js";
+import { initBudget, demarrerBudget, vueBudget, budgetVisible } from "./budget.js";
 
 // ---------- Référentiels ----------
 const CATEGORIES = {
@@ -114,6 +115,7 @@ function ouvrirDepuisLien() {
   if (m && etat.user && etat.moi && etat.moi.approuve !== false) setTimeout(() => ouvrirConv(m[1]), 600);
 }
 window.addEventListener("hashchange", ouvrirDepuisLien);
+initBudget({ etat, fenetre: $fenetre, estAdmin, rendre: () => rendre(), majNav: () => majOngletBudget() });
 initDates({ etat, fenetre: $fenetre, notifierAutres, ouvrirSouvenir });
 
 // ---------- Démarrage ----------
@@ -131,6 +133,7 @@ if (!fb.configureOk) {
     etat.desabonner = [];
     etat.user = u;
     etat.moi = null;
+    majOngletBudget();
     if (!u) return afficherConnexion();
     let profil;
     try {
@@ -244,7 +247,8 @@ function demarrerEcoute() {
       if (etat.onglet === "defis") rendre();
       planifier();
     }, (e) => console.error(e)),
-    ...demarrerCauserie()
+    ...demarrerCauserie(),
+    ...demarrerBudget()
   );
   ouvrirDepuisLien();
 }
@@ -512,7 +516,7 @@ function rendre() {
   if (etat.moi.approuve !== true && !estAdmin()) return; // compte en attente : écran d'attente
   $nav.querySelectorAll("button").forEach((b) => b.classList.toggle("actif", b.dataset.onglet === etat.onglet));
   majPastilles();
-  const vues = { defis: vueDefis, nouveau: vueNouveau, souvenirs: vueSouvenirs, causerie: vueCauserie, scores: vueScores, recompenses: vueRecompenses };
+  const vues = { defis: vueDefis, nouveau: vueNouveau, souvenirs: vueSouvenirs, causerie: vueCauserie, scores: vueScores, recompenses: vueRecompenses, budget: vueBudget };
   // Conversation ouverte : elle se met à jour elle-même
   if (etat.onglet === "causerie" && causerieOuverte()) {
     const r = vueCauserie();
@@ -532,6 +536,14 @@ function rendre() {
   window.scrollTo(0, y);
 }
 $contenu.addEventListener("focusout", () => setTimeout(() => { if (etat.rendreEnAttente) rendre(); }, 200));
+
+// L'onglet Budget n'apparaît que pour les personnes autorisées
+function majOngletBudget() {
+  const visible = budgetVisible();
+  document.getElementById("onglet-budget").hidden = !visible;
+  $nav.classList.toggle("sept", visible);
+  if (!visible && etat.onglet === "budget") { etat.onglet = "defis"; rendre(); }
+}
 
 function majPastilles() {
   const moi = etat.user.uid;

@@ -421,3 +421,68 @@ label.b-rond { font-weight: 400; }
 
 .titre-app { display: flex; align-items: center; gap: 8px; }
 .logo-app { width: 30px; height: 30px; border-radius: 8px; box-shadow: 0 0 0 2px rgba(255,255,255,.6); }
+
+/* ---------- Budget ---------- */
+.navigation button[hidden] { display: none; }
+.navigation.sept button { font-size: 9.5px; padding-left: 0; padding-right: 0; letter-spacing: -.1px; }
+.budget { --revenu: #2a6f62; --depense: #d9744a; --epargne: #3d6fa8; }
+dialog { --revenu: #2a6f62; --depense: #a8432f; --epargne: #3d6fa8; }
+.budget .filtre button { flex: 1; padding-left: 4px; padding-right: 4px; font-size: 14px; }
+.budget-mois { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.budget-mois strong { font-size: 18px; font-weight: 800; }
+.budget-mois button { width: 44px; height: 44px; padding: 0; font-size: 22px; line-height: 1; }
+.budget-solde small { color: var(--gris); font-weight: 700; }
+.budget-reste { font-size: 32px; font-weight: 800; color: var(--vert); line-height: 1.2; margin-bottom: 6px; }
+.budget-reste span { font-size: 15px; }
+.budget-reste.negatif, .budget .rouge { color: var(--rouge); }
+.budget-ligne { margin: 10px 0; }
+.budget-ligne small { font-size: 12px; color: var(--gris); }
+.budget-ligne-haut { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.budget-ligne-haut > :last-child { white-space: nowrap; color: var(--gris); }
+.budget-ligne-haut b { color: var(--texte); }
+.budget-bilan .budget-ligne-haut { padding: 4px 0; }
+.b-jauge { position: relative; height: 9px; background: var(--fond); border-radius: 5px; margin-top: 5px; }
+.b-jauge i { display: block; height: 100%; border-radius: 5px; background: var(--c); }
+.b-jauge b { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -3px; border-radius: 2px; background: var(--texte); }
+.t-revenu { --c: var(--revenu); } .t-depense { --c: var(--depense); } .t-epargne { --c: var(--epargne); } .t-vacances { --c: var(--ocre); }
+.b-jauge.depasse { --c: var(--rouge); }
+.budget-op { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: none; border-bottom: 1px solid var(--bord); border-radius: 0; background: none; box-shadow: none; padding: 10px 0; color: var(--texte); }
+.budget-op:last-child { border-bottom: none; }
+.budget-op-icone { font-size: 22px; }
+.budget-op-texte { flex: 1; min-width: 0; }
+.budget-op-texte strong { display: block; font-size: 14px; }
+.budget-op-texte small { display: block; font-size: 12px; color: var(--gris); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.budget-op > b { white-space: nowrap; font-size: 14px; color: var(--texte); }
+.budget-op > b.t-revenu, .budget-op > b.t-epargne { color: var(--c); }
+.budget-defile { overflow-x: auto; }
+.budget-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.budget-table th { color: var(--gris); font-weight: 700; }
+.budget-table th, .budget-table td { text-align: right; padding: 6px 3px; border-bottom: 1px solid var(--bord); white-space: nowrap; }
+.budget-table th:first-child, .budget-table td:first-child { text-align: left; }
+.budget-table tr:last-child td { border-bottom: none; }
+.budget-table .total td { font-weight: 800; }
+.budget h3 small { font-size: 13px; font-weight: 600; color: var(--gris); }
+.budget-part { color: var(--epargne); font-weight: 800; font-size: 15px; }
+.budget-effort { margin: 10px 0; }
+.budget-vacances { background: var(--ocre-clair); border-color: #f3dcb4; }
+.budget-vacances .b-jauge { background: #fff; }
+.budget-total { display: flex; justify-content: space-between; border-top: 1px dashed var(--bord); padding-top: 8px; margin-top: 8px; }
+.budget-barres { display: flex; gap: 4px; }
+.budget-barres > div { flex: 1; text-align: center; min-width: 0; }
+.budget-barres small { font-size: 11px; color: var(--gris); font-weight: 700; }
+.budget-colonnes { height: 150px; display: flex; align-items: flex-end; gap: 1px; border-bottom: 1px solid var(--bord); }
+.budget-colonnes i { flex: 1; background: var(--c); border-radius: 2px 2px 0 0; }
+.budget-legende { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 13px; color: var(--gris); }
+.budget-legende i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; background: var(--c); margin-right: 5px; }
+input.budget-montant { font-size: 26px; font-weight: 800; }
+.budget-champ { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0; font-weight: 600; font-size: 14px; }
+.budget-champ input { width: 120px; flex: 0 0 auto; text-align: right; padding: 9px 10px; }
+.budget-champ small { display: block; font-size: 12px; color: var(--gris); }
+.budget-groupe { margin: 16px 0 4px; color: var(--c); }
+.budget-pied { margin-top: 18px; }
+.budget-pied .lien { font-size: 13px; padding: 0; }
+.budget-table.serre { font-size: 12px; }
+.budget-table.serre th, .budget-table.serre td { padding-left: 2px; padding-right: 2px; }
+.budget .budget-ligne-haut b.rouge { color: var(--rouge); }
+.budget-bilan .budget-ligne-haut b:not(.rouge) { color: var(--texte); }
+.budget-pied .lien { background: none; border: none; box-shadow: none; color: var(--terre); text-decoration: underline; padding: 6px; }
