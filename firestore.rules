@@ -122,30 +122,37 @@ service cloud.firestore {
       }
     }
 
-    // Budget du ménage : réservé à l'administrateur et à la personne qu'il choisit.
-    // La liste des personnes autorisées n'est modifiable que par l'administrateur.
-    function peutBudget() {
-      return estAdmin() || (estApprouve()
-        && exists(/databases/$(database)/documents/budgetAcces/general)
-        && request.auth.uid in get(/databases/$(database)/documents/budgetAcces/general).data.membres);
+    // Jeu des complices : une manche n'est visible que par ses deux joueurs.
+    match /jeux/{pid} {
+      allow read: if estApprouve() && request.auth.uid in resource.data.joueurs;
+      allow create: if estApprouve() && request.resource.data.creePar == request.auth.uid
+        && request.auth.uid in request.resource.data.joueurs
+        && request.resource.data.joueurs.size() == 2;
+      allow update: if estApprouve() && request.auth.uid in resource.data.joueurs
+        && request.resource.data.joueurs == resource.data.joueurs;
+      allow delete: if estApprouve() && (request.auth.uid == resource.data.creePar || estAdmin());
     }
-    function operationValide() {
-      return request.resource.data.montant is number && request.resource.data.montant > 0
-        && request.resource.data.date is string && request.resource.data.cat is string;
+
+    // Réponses d'un joueur (document « idManche_idJoueur ») : lisibles par l'autre joueur
+    // seulement quand les deux ont terminé ; plus modifiables une fois envoyées.
+    match /reponsesJeu/{rid} {
+      allow read: if estApprouve() && (resource == null
+        || resource.data.par == request.auth.uid
+        || (resource.data.fini == true
+            && request.auth.uid in get(/databases/$(database)/documents/jeux/$(resource.data.partie)).data.joueurs
+            && get(/databases/$(database)/documents/reponsesJeu/$(resource.data.partie + '_' + request.auth.uid)).data.fini == true));
+      allow create: if estApprouve() && request.resource.data.par == request.auth.uid
+        && rid == request.resource.data.partie + '_' + request.auth.uid;
+      allow update: if estApprouve() && resource.data.par == request.auth.uid
+        && resource.data.fini != true && request.resource.data.par == request.auth.uid;
+      allow delete: if estApprouve() && (resource.data.par == request.auth.uid || estAdmin());
     }
-    match /budgetAcces/{id} {
+
+    // Questions ajoutées par la famille
+    match /questionsJeu/{id} {
       allow read: if estApprouve();
-      allow write: if estAdmin();
-    }
-    match /budget/commun/operations/{id} {
-      allow read, delete: if peutBudget();
-      allow create: if peutBudget() && operationValide()
-        && request.resource.data.creePar == request.auth.uid;
-      allow update: if peutBudget() && operationValide()
-        && request.resource.data.creePar == resource.data.creePar;
-    }
-    match /budget/commun/reglages/{id} {
-      allow read, write: if peutBudget();
+      allow create: if estApprouve() && request.resource.data.par == request.auth.uid;
+      allow delete: if estApprouve() && (resource.data.par == request.auth.uid || estAdmin());
     }
   }
 }

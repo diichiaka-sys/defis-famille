@@ -8,8 +8,8 @@ import { statistiques, niveau, BADGES, badgesObtenus } from "./badges.js";
 import { initSocial, blocSocial, rafraichirBlocs } from "./social.js";
 import { initDates, blocDates, aVenir } from "./dates.js";
 import { sauvegarder } from "./sauvegarde.js";
+import { initJeu, demarrerJeu, vueJeu, blocAccueilJeu, nbJeuAFaire, ouvrirJeu } from "./jeu.js";
 import { initCauserie, demarrerCauserie, vueCauserie, causerieOuverte, ouvrirConv, fermerConv, nbNonLus } from "./causerie.js";
-import { initBudget, demarrerBudget, vueBudget, budgetVisible } from "./budget.js";
 
 // ---------- Référentiels ----------
 const CATEGORIES = {
@@ -110,12 +110,18 @@ function notifierCanalPour(uid, titre, message, tags, click, cid) {
   push.envoyer({ to: [uid], titre, corps: message, lien: click, tag: cid });
 }
 initCauserie({ etat, membre, notifierCanalPour, urlApp, rendre: () => rendre(), majPastilles: () => majPastilles(), fenetre: $fenetre });
+initJeu({ etat, membre, notifier, urlApp, rendre: () => rendre(), majPastilles: () => majPastilles(), fenetre: $fenetre });
 function ouvrirDepuisLien() {
+  if (!(etat.user && etat.moi && etat.moi.approuve !== false)) return;
   const m = location.hash.match(/^#conv=([\w-]+)$/);
-  if (m && etat.user && etat.moi && etat.moi.approuve !== false) setTimeout(() => ouvrirConv(m[1]), 600);
+  if (m) setTimeout(() => ouvrirConv(m[1]), 600);
+  const j = location.hash.match(/^#jeu=([\w-]+)$/);
+  if (j) {
+    history.replaceState(null, "", location.pathname);
+    setTimeout(() => ouvrirJeu(j[1]), 600);
+  }
 }
 window.addEventListener("hashchange", ouvrirDepuisLien);
-initBudget({ etat, fenetre: $fenetre, estAdmin, rendre: () => rendre(), majNav: () => majOngletBudget() });
 initDates({ etat, fenetre: $fenetre, notifierAutres, ouvrirSouvenir });
 
 // ---------- Démarrage ----------
@@ -133,7 +139,6 @@ if (!fb.configureOk) {
     etat.desabonner = [];
     etat.user = u;
     etat.moi = null;
-    majOngletBudget();
     if (!u) return afficherConnexion();
     let profil;
     try {
@@ -248,7 +253,7 @@ function demarrerEcoute() {
       planifier();
     }, (e) => console.error(e)),
     ...demarrerCauserie(),
-    ...demarrerBudget()
+    ...demarrerJeu()
   );
   ouvrirDepuisLien();
 }
@@ -506,6 +511,7 @@ $nav.addEventListener("click", (ev) => {
   const b = ev.target.closest("button[data-onglet]");
   if (!b) return;
   etat.onglet = b.dataset.onglet;
+  if (etat.onglet === "jeu") etat.jeuOuvert = null;
   vider($contenu);
   window.scrollTo(0, 0);
   rendre();
@@ -516,7 +522,7 @@ function rendre() {
   if (etat.moi.approuve !== true && !estAdmin()) return; // compte en attente : écran d'attente
   $nav.querySelectorAll("button").forEach((b) => b.classList.toggle("actif", b.dataset.onglet === etat.onglet));
   majPastilles();
-  const vues = { defis: vueDefis, nouveau: vueNouveau, souvenirs: vueSouvenirs, causerie: vueCauserie, scores: vueScores, recompenses: vueRecompenses, budget: vueBudget };
+  const vues = { defis: vueDefis, nouveau: vueNouveau, souvenirs: vueSouvenirs, causerie: vueCauserie, jeu: vueJeu, scores: vueScores, recompenses: vueRecompenses };
   // Conversation ouverte : elle se met à jour elle-même
   if (etat.onglet === "causerie" && causerieOuverte()) {
     const r = vueCauserie();
@@ -525,6 +531,7 @@ function rendre() {
   }
   // Ne pas effacer un formulaire en cours de saisie à chaque mise à jour de la base
   if (etat.onglet === "nouveau" && $contenu.querySelector("form#form-defi")) return;
+  if (etat.onglet === "jeu" && $contenu.querySelector("form#form-jeu")) return;
   const actif = document.activeElement;
   if (actif && $contenu.contains(actif) && ["INPUT", "TEXTAREA"].includes(actif.tagName) && actif.value) {
     etat.rendreEnAttente = true;
@@ -537,14 +544,6 @@ function rendre() {
 }
 $contenu.addEventListener("focusout", () => setTimeout(() => { if (etat.rendreEnAttente) rendre(); }, 200));
 
-// L'onglet Budget n'apparaît que pour les personnes autorisées
-function majOngletBudget() {
-  const visible = budgetVisible();
-  document.getElementById("onglet-budget").hidden = !visible;
-  $nav.classList.toggle("sept", visible);
-  if (!visible && etat.onglet === "budget") { etat.onglet = "defis"; rendre(); }
-}
-
 function majPastilles() {
   const moi = etat.user.uid;
   const aFaire = etat.defis.filter((d) =>
@@ -554,7 +553,10 @@ function majPastilles() {
   const p1 = document.getElementById("pastille-defis");
   const p2 = document.getElementById("pastille-recomp");
   const p3 = document.getElementById("pastille-causerie");
+  const p4 = document.getElementById("pastille-jeu");
   const nl = nbNonLus();
+  const nj = nbJeuAFaire();
+  p4.hidden = !nj; p4.textContent = nj;
   p1.hidden = !aFaire; p1.textContent = aFaire;
   p2.hidden = !recomp; p2.textContent = recomp;
   p3.hidden = !nl; p3.textContent = nl;
@@ -588,6 +590,7 @@ function vueDefis() {
         el("button", { onclick: () => { localStorage.setItem("pushOk", "1"); rendre(); } }, "Plus tard")
       )
     ) : null,
+    blocAccueilJeu(),
     blocDates(),
     section("Nouveaux défis reçus", aRepondre, "Aucun défi en attente de votre réponse."),
     section("Réalisations à valider", aValider, "Rien à valider pour le moment."),

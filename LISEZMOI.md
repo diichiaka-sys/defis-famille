@@ -10,7 +10,7 @@ Durée : 30 à 45 minutes. Il faut un ordinateur avec Chrome pour les étapes 1 
 
 | Fichier | Rôle |
 |---|---|
-| index.html, style.css, app.js, util.js, souvenirs.js, social.js, dates.js, badges.js, rappels.js, modeles.js, sauvegarde.js, causerie.js, budget.js | L'application |
+| index.html, style.css, app.js, util.js, souvenirs.js, social.js, dates.js, badges.js, rappels.js, modeles.js, sauvegarde.js, causerie.js | L'application |
 | fb.js | Connexion à Firebase (ne pas modifier) |
 | firebase-config.js | **À remplir** à l'étape 3 (configuration + votre adresse) |
 | firestore.rules | Règles d'accès à copier dans Firebase à l'étape 2 |
@@ -137,6 +137,15 @@ Les notifications passent par Firebase Cloud Messaging. Elles sont envoyées par
 - **Suivi** : « Vu », « … écrit », pastille des conversations non lues.
 - **Notifications** : une par message. La cloche 🔔 en haut d'une conversation les coupe pour cette conversation uniquement.
 - **Limites** : l'application charge les 200 derniers messages, et le bouton « Messages plus anciens » donne la suite. La sauvegarde ZIP ne contient pas les conversations.
+
+## Jeu des complices (onglet 💞 Jeu)
+
+- « Nouvelle manche » : choisir l'autre joueur, la longueur (5, 8 ou 10 questions) et les thèmes. « Notre couple » contient les questions plus personnelles.
+- Chacun répond de son côté : pour soi, et en devinant la réponse de l'autre. Les réponses ne sont lisibles par l'autre joueur qu'une fois que les deux ont terminé (règles Firestore `jeux`, `reponsesJeu`).
+- Révélation question par question. Questions « Qui de nous deux » et « Choix » : vérification automatique. Réponses libres : la personne concernée juge « Juste », « Presque » (½ point) ou « Faux ».
+- Score de complicité = bonnes réponses / comparaisons. Les points du jeu sont séparés des points des défis.
+- « Nos questions » : ajouter vos propres questions ; `{autre}` insère le prénom de l'autre joueur.
+- Une manche n'est visible que par ses deux joueurs. Elle n'est pas incluse dans la sauvegarde ZIP.
 
 ## Ajouter un membre de la famille
 

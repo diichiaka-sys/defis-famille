@@ -115,6 +115,10 @@ export const envoyerMessage = (cid, data) => addDoc(collection(db, "conversation
 export const majMessage = (cid, mid, data) => updateDoc(doc(db, "conversations", cid, "messages", mid), data);
 export const supprimerMessage = (cid, mid) => deleteDoc(doc(db, "conversations", cid, "messages", mid));
 
+// ---------- Jeu des complices ----------
+export const ecouterJeux = (uid, cb, err) =>
+  onSnapshot(query(collection(db, "jeux"), where("joueurs", "array-contains", uid)), (s) => cb(enListe(s)), err);
+
 // ---------- Notifications push (Firebase Cloud Messaging) ----------
 export async function jetonPush(vapidKey, registration) {
   if (!(await isSupported())) throw new Error("Notifications non prises en charge par ce navigateur.");
